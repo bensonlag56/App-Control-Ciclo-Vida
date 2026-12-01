@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, estado %}
+{% block titulo %}Inicio{% endblock %}
+{% block crumb %}{{ empresa_actual.razon_social }}{% endblock %}
+{% block encabezado %}Hola, {{ current_user.nombre.split()[0] }}{% endblock %}
+{% block contenido %}
+<div class="accesos mb-3">
+  <a class="acceso" href="{{ url_for('lecturas.identificar') }}"><span class="ico">{{ icon('activity', 22) }}</span><strong>Registrar lectura</strong><span class="small text-muted">Horas, ciclos, km o consumo del día</span></a>
+  <a class="acceso danger" href="{{ url_for('fallas.nueva') }}"><span class="ico">{{ icon('alert', 22) }}</span><strong>Reportar falla</strong><span class="small text-muted">Toma menos de un minuto</span></a>
+  <a class="acceso" href="{{ url_for('conteo.inicio') }}"><span class="ico">{{ icon('qr', 22) }}</span><strong>Conteo físico</strong><span class="small text-muted">Escanea los QR del local</span></a>
+  <a class="acceso" href="{{ url_for('asistente.chat') }}"><span class="ico">{{ icon('chat', 22) }}</span><strong>Consultar al asistente</strong><span class="small text-muted">Pregunta por tus equipos</span></a>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><h2>Lecturas de hoy</h2><span class="small text-muted">{{ total_lecturas - pendientes|length }} de {{ total_lecturas }}</span></div>
+      <div class="card-body">
+        {% set pct = ((total_lecturas - pendientes|length) / total_lecturas * 100) if total_lecturas else 100 %}
+        <div class="bar mb-3"><span style="width:{{ pct }}%"></span></div>
+        {% for a in pendientes %}
+        <div class="d-flex align-items-center gap-2 py-2 border-bottom">
+          <div><div class="fw-semibold">{{ a.nombre }}</div><div class="small text-muted mono">{{ a.codigo }} · {{ a.unidad_uso }}</div></div>
+          <a class="btn btn-sm btn-outline-primary ms-auto" href="{{ url_for('lecturas.registrar', aid=a.id) }}">Registrar</a>
+        </div>
+        {% else %}<p class="text-muted mb-0">Todas las lecturas de hoy están registradas.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><h2>Mis órdenes de trabajo</h2></div>
+      <div class="list-group list-group-flush">
+        {% for o in ordenes %}
+        <a class="list-group-item list-group-item-action" href="{{ url_for('mantenimiento.orden', oid=o.id) }}">
+          <div class="d-flex gap-2 align-items-center"><span class="mono fw-semibold">{{ o.codigo }}</span>{{ estado(o.estado) }}
+            {% if o.atrasada %}<span class="badge b-danger">Atrasada</span>{% endif %}<span class="ms-auto small text-muted">{{ o.fecha_programada|fecha }}</span></div>
+          <div class="small">{{ o.activo.nombre }} · {{ o.descripcion }}</div>
+        </a>
+        {% else %}<div class="p-3 text-muted">No tienes órdenes asignadas.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+  {% if mis_propuestas %}
+  <div class="col-12"><div class="card"><div class="card-header"><h2>Reportes por confirmar</h2></div>
+    <div class="card-body d-flex flex-column gap-2">{% for p in mis_propuestas %}{% include 'asistente/_propuesta.html' %}{% endfor %}</div></div></div>
+  {% endif %}
+</div>
+{% endblock %}

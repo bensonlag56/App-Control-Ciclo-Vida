@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon %}
+{% block titulo %}Registrar lectura{% endblock %}
+{% block crumb %}Paso 1: identifica el equipo{% endblock %}
+{% block contenido %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="lector">
+      <div id="qr-video" hidden></div>
+      <button class="btn btn-light w-100 my-2" id="btn-camara">{{ icon('camera', 16) }} Escanear el QR del equipo</button>
+      <div class="row g-2">
+        <div class="col-12"><select class="form-select" id="elegir" aria-label="Elegir equipo"><option value="">o elige el equipo…</option>
+          {% for a in activos %}<option value="{{ url_for('lecturas.registrar', aid=a.id) }}">{{ a.nombre }} ({{ a.codigo }})</option>{% endfor %}</select></div>
+        <div class="col-8"><input class="form-control" id="codigo" placeholder="o escribe el código (ej. SEC-02)"></div>
+        <div class="col-4"><button class="btn btn-light w-100" id="buscar">Buscar</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6"><div class="aviso info">Al reconocer el código se abre el formulario con la unidad de medida del equipo. Registra la lectura al final de la jornada (RN09).</div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/html5-qrcode.min.js') }}"></script>
+<script>
+(() => {
+  const ir = async texto => {
+    const r = await fetch('{{ url_for("activos.buscar_codigo") }}?codigo=' + encodeURIComponent(texto));
+    const d = await r.json();
+    if (d.ok) location.href = '/lecturas/' + d.id; else App.aviso(d.mensaje, 'danger');
+  };
+  document.getElementById('elegir').addEventListener('change', e => { if (e.target.value) location.href = e.target.value; });
+  document.getElementById('buscar').addEventListener('click', () => ir(document.getElementById('codigo').value));
+  document.getElementById('btn-camara').addEventListener('click', () => {
+    document.getElementById('qr-video').hidden = false;
+    Lector.iniciar('qr-video', async t => { await Lector.detener(); ir(t); });
+  });
+})();
+</script>
+{% endblock %}

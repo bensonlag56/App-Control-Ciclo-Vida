@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon %}
+{% block titulo %}Técnicos y proveedores{% endblock %}
+{% block crumb %}Personal interno y servicios externos (RN02){% endblock %}
+{% block acciones %}{% if current_user.es_propietario %}<a class="btn btn-primary" href="{{ url_for('recursos.tecnico_form') }}">{{ icon('plus', 16) }} Nuevo técnico</a>{% endif %}{% endblock %}
+{% block contenido %}
+<div class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Nombre</th><th>Especialidad</th><th>Teléfono</th><th>Tipo</th><th>Empresa</th><th>Activos que atiende</th><th class="text-end">Órdenes abiertas / cerradas</th><th></th></tr></thead>
+  <tbody>{% for t in tecnicos %}
+  <tr><td class="fw-semibold">{{ t.nombre }}</td><td>{{ t.especialidad or '—' }}</td><td>{% if t.telefono %}<a href="tel:{{ t.telefono }}">{{ t.telefono }}</a>{% else %}—{% endif %}</td>
+    <td><span class="badge {{ 'b-info' if t.tipo == 'interno' else 'b-line' }}">{{ t.tipo|capitalize }}</span></td><td>{{ t.proveedor or '—' }}</td>
+    <td class="small">{{ conteo[t.id].activos|join(', ') or '—' }}</td>
+    <td class="text-end">{{ conteo[t.id].abiertas }} / {{ conteo[t.id].cerradas }}</td>
+    <td class="text-end">{% if current_user.es_propietario %}<a class="btn btn-sm btn-light" href="{{ url_for('recursos.tecnico_form', tid=t.id) }}">{{ icon('edit', 14) }}</a>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="8" class="text-muted p-3">Aún no hay técnicos registrados.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

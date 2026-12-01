@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, csrf %}
+{% block titulo %}Conteo físico{% endblock %}
+{% block crumb %}Auditoría de inventario con código QR{% endblock %}
+{% block contenido %}
+{% if not c %}
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card"><div class="card-body">
+    <form method="post">{{ csrf() }}
+      <label class="form-label" for="ubicacion">Ubicación a contar</label>
+      <select class="form-select mb-3" id="ubicacion" name="ubicacion">{% for u in ubicaciones %}<option>{{ u }}</option>{% endfor %}</select>
+      <button class="btn btn-primary w-100">{{ icon('qr', 16) }} Iniciar conteo</button>
+    </form>
+    <p class="small text-muted mt-2 mb-0">Se toman como referencia los activos registrados en esa ubicación. Se recomienda contar al menos una vez por semana (RN10).</p>
+  </div></div></div>
+  <div class="col-lg-7"><div class="card"><div class="card-header"><h2>Conteos anteriores</h2></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Fecha</th><th>Ubicación</th><th class="text-end">Contados</th><th class="text-end">Registrados</th><th class="text-end">IRA</th></tr></thead><tbody>
+    {% for h in historial %}<tr><td>{{ h.cerrado_en|fecha_hora }}</td><td>{{ h.ubicacion }}</td><td class="text-end">{{ h.contados }}</td><td class="text-end">{{ h.registrados }}</td><td class="text-end fw-semibold">{{ h.ira|numero(1) }} %</td></tr>
+    {% else %}<tr><td colspan="5" class="text-muted p-3">Aún no hay conteos.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+{% else %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><h2>{{ resumen.encontrados }} de {{ resumen.registrados }} activos encontrados</h2><span class="small text-muted">{{ c.ubicacion }} · iniciado {{ c.iniciado_en|fecha_hora }}</span></div>
+      <div class="card-body pb-0"><div class="bar mb-3"><span style="width:{{ resumen.ira or 0 }}%"></span></div></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Equipo</th><th>Código</th><th>Resultado</th></tr></thead><tbody>
+        {% for d in c.detalles %}<tr><td>{{ d.activo.nombre }}</td><td class="mono">{{ d.activo.codigo }}</td>
+          <td>{% if d.encontrado_en %}<span class="text-success fw-semibold">Encontrado {{ d.encontrado_en.strftime('%H:%M') }}</span>{% else %}<span style="color:var(--warn)" class="fw-semibold">Pendiente</span>{% endif %}</td></tr>{% endfor %}
+        {% for n in c.no_registrados %}<tr><td>{{ n }}</td><td>—</td><td><span class="badge b-warn">No registrado</span></td></tr>{% endfor %}
+      </tbody></table></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="lector mb-3">
+      <div id="qr-video" hidden></div>
+      <button class="btn btn-light w-100 my-2" id="btn-camara">{{ icon('camera', 16) }} Usar cámara</button>
+      <form method="post" action="{{ url_for('conteo.marcar', cid=c.id) }}" class="d-flex gap-2">{{ csrf() }}
+        <input class="form-control" name="codigo" placeholder="o escribe el código (ej. SEC-01)" aria-label="Código"><button class="btn btn-light">Marcar</button></form>
+    </div>
+    <form method="post" action="{{ url_for('conteo.no_registrado', cid=c.id) }}" class="card mb-3"><div class="card-body">{{ csrf() }}
+      <label class="form-label" for="desc">Encontré un equipo que no está registrado</label>
+      <div class="d-flex gap-2"><input class="form-control" id="desc" name="descripcion" placeholder="Describe el equipo"><button class="btn btn-light">Anotar</button></div></div></form>
+    <div class="aviso mb-3"><strong>Si cierras ahora:</strong> faltarán {{ resumen.faltan }} equipo(s) y la exactitud del registro (IRA) será
+      {{ resumen.ira|numero(1) }} % ({{ resumen.encontrados }} contados de {{ resumen.registrados }} registrados).</div>
+    <form method="post" action="{{ url_for('conteo.cerrar', cid=c.id) }}">{{ csrf() }}<button class="btn btn-primary w-100 mb-2">Cerrar conteo</button></form>
+    <form method="post" action="{{ url_for('conteo.cancelar', cid=c.id) }}" onsubmit="return confirm('¿Cancelar el conteo? No se guardará.')">{{ csrf() }}<button class="btn btn-link w-100">Cancelar conteo</button></form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if c %}
+<script src="{{ url_for('static', filename='vendor/html5-qrcode.min.js') }}"></script>
+<script>
+document.getElementById('btn-camara').addEventListener('click', () => {
+  document.getElementById('qr-video').hidden = false;
+  Lector.iniciar('qr-video', async texto => {
+    const fd = new FormData(); fd.append('codigo', texto); fd.append('csrf_token', App.csrf());
+    const r = await fetch('{{ url_for("conteo.marcar", cid=c.id) }}', { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } });
+    const d = await r.json();
+    App.aviso(d.mensaje, d.ok ? 'ok' : 'danger');
+    if (d.ok) setTimeout(() => location.reload(), 600);
+  });
+});
+</script>
+{% endif %}
+{% endblock %}

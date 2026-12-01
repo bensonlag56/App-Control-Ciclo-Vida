@@ -1,0 +1,19 @@
+{% extends 'base_publico.html' %}
+{% block titulo %}Aviso de privacidad{% endblock %}
+{% block contenido %}
+<div class="container py-5" style="max-width:780px">
+  <h1 class="fs-3 mb-3">Antes de empezar</h1>
+  {% with mensajes = get_flashed_messages(with_categories=true) %}{% for c, m in mensajes %}<div class="aviso danger mb-3">{{ m }}</div>{% endfor %}{% endwith %}
+  <div class="card"><div class="card-body p-4">
+    {% include 'auth/_aviso_texto.html' %}
+    <form method="post" class="mt-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" name="acepto" id="acepto" value="1">
+        <label class="form-check-label" for="acepto">Leí y acepto el aviso de privacidad.</label>
+      </div>
+      <button class="btn btn-primary">Continuar</button>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+# Despliegue en Render (Blueprint). Las variables secretas se cargan en el panel de Render.
+services:
+  - type: web
+    name: control-activos
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && flask --app wsgi init-db
+    startCommand: gunicorn -w 2 -t 120 wsgi:app
+    healthCheckPath: /salud
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: BASE_URL
+        sync: false
+      - key: COOKIE_SEGURA
+        value: "1"
+      - key: TAREAS_PROGRAMADAS
+        value: "1"

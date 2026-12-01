@@ -1,0 +1,22 @@
+{% from '_macros.html' import criticidad, estado_activo, foto_activo %}
+<div class="table-wrap">
+  <table class="table table-hover">
+    <thead><tr><th>Activo</th><th>Categoría</th><th>Ubicación</th><th>Estado</th><th>Criticidad</th><th>Próximo mant.</th></tr></thead>
+    <tbody>
+    {% for f in filas %}
+      <tr>
+        <td><a class="d-flex align-items-center gap-2 text-decoration-none" href="{{ url_for('activos.ficha', aid=f.a.id) }}">{{ foto_activo(f.a, 40) }}
+          <span><span class="fw-semibold d-block">{{ f.a.nombre }}</span><span class="mono text-muted">{{ f.a.codigo }}</span></span></a></td>
+        <td>{{ f.a.categoria }}</td>
+        <td>{{ f.a.ubicacion or '—' }}</td>
+        <td>{{ estado_activo(f.a.estado) }}</td>
+        <td>{{ criticidad(f.nivel, f.a.criticidad) }}</td>
+        <td>{{ f.proximo|fecha }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="p-3 text-muted">No hay activos con esos filtros.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="small text-muted p-2 border-top">{{ filas|length }} activo(s)</div>

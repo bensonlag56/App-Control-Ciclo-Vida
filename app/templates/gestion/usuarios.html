@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, csrf %}
+{% block titulo %}Usuarios{% endblock %}
+{% block crumb %}Cuentas y roles de {{ empresa_actual.razon_social }}{% endblock %}
+{% block acciones %}<a class="btn btn-primary" href="{{ url_for('gestion.usuario_form') }}">{{ icon('plus', 16) }} Nuevo usuario</a>{% endblock %}
+{% block contenido %}
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="table-wrap"><table class="table">
+    <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Teléfono</th><th>Estado</th><th></th></tr></thead>
+    <tbody>{% for u in usuarios %}<tr><td>{{ u.nombre }}{% if u.id == current_user.id %} <span class="small text-muted">(tú)</span>{% endif %}</td><td class="mono">{{ u.usuario }}</td>
+      <td><span class="badge {{ 'b-primary' if u.rol == 'propietario' else 'b-line' }}">{{ u.rol|etiqueta }}</span></td><td>{{ u.telefono or '—' }}</td>
+      <td>{% if u.activo %}<span class="badge b-ok">Activo</span>{% else %}<span class="badge b-neutral">Desactivado</span>{% endif %}</td>
+      <td class="text-end text-nowrap"><a class="btn btn-sm btn-light" href="{{ url_for('gestion.usuario_form', uid=u.id) }}">{{ icon('edit', 14) }}</a>
+        {% if u.id != current_user.id %}<form class="d-inline" method="post" action="{{ url_for('gestion.usuario_estado', uid=u.id) }}">{{ csrf() }}<button class="btn btn-sm btn-light">{{ 'Desactivar' if u.activo else 'Reactivar' }}</button></form>{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header"><h2>Permisos por rol</h2></div><div class="table-wrap"><table class="table table-sm">
+    <thead><tr><th>Función</th><th class="text-center">Propietario</th><th class="text-center">Operario</th></tr></thead><tbody>
+    {% for f, p, o in [('Reportar fallas y lecturas', 1, 1), ('Conteo físico', 1, 1), ('Consultar al asistente', 1, 1), ('Cerrar sus órdenes asignadas', 1, 1),
+      ('Registrar y editar activos', 1, 0), ('Ver costos', 1, 0), ('Aprobar propuestas', 1, 0), ('Panel y reportes', 1, 0), ('Usuarios y configuración', 1, 0)] %}
+    <tr><td>{{ f }}</td><td class="text-center">{{ '✓' if p else '—' }}</td><td class="text-center">{{ '✓' if o else '—' }}</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+{% endblock %}

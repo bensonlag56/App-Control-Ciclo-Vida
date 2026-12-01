@@ -1,0 +1,92 @@
+{% from '_macros.html' import icon %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#15202A">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>{% block titulo %}{% endblock %} · {{ nombre_app }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<link rel="icon" href="{{ url_for('static', filename='img/icono.svg') }}">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+{% block head %}{% endblock %}
+</head>
+<body>
+{% if current_user.is_authenticated %}
+{% set ep = request.endpoint or '' %}
+{% macro nav(endpoint, texto, ico, prefijo=None, cuenta=0) -%}
+<a href="{{ url_for(endpoint) }}" class="{{ 'active' if ep.startswith(prefijo or endpoint) else '' }}">{{ icon(ico) }}<span>{{ texto }}</span>{% if cuenta %}<span class="count">{{ cuenta }}</span>{% endif %}</a>
+{%- endmacro %}
+<div class="shell">
+  <aside class="side" id="menu-lateral" aria-label="Menú principal">
+    <a class="brand" href="{{ url_for('inicio.inicio') }}">
+      <span class="brand-mark">{{ icon('box', 20) }}</span>
+      <span><span class="brand-name d-block">Control de activos</span><span class="brand-co">{{ empresa_actual.razon_social }}</span></span>
+    </a>
+    <nav class="nav-side">
+      {{ nav('inicio.inicio', 'Inicio', 'home') }}
+      <div class="nav-group">Operación</div>
+      {{ nav('fallas.nueva', 'Reportar falla', 'alert', 'fallas.nueva') }}
+      {{ nav('lecturas.identificar', 'Registrar lectura', 'activity', 'lecturas.') }}
+      {{ nav('conteo.inicio', 'Conteo físico', 'qr', 'conteo.') }}
+      {{ nav('asistente.chat', 'Asistente', 'chat', 'asistente.') }}
+      {{ nav('alertas.lista', 'Alertas', 'bell', 'alertas.', alertas_no_leidas) }}
+      <div class="nav-group">Activos y mantenimiento</div>
+      {{ nav('activos.lista', 'Activos', 'box', 'activos.') }}
+      {{ nav('fallas.lista', 'Fallas', 'clip', 'fallas.lista') }}
+      {{ nav('mantenimiento.ordenes', 'Mantenimiento', 'wrench', 'mantenimiento.') }}
+      {{ nav('recursos.repuestos', 'Repuestos', 'part', 'recursos.repuesto') }}
+      {{ nav('recursos.tecnicos', 'Técnicos', 'users', 'recursos.tecnico') }}
+      {{ nav('recursos.vencimientos', 'Vencimientos', 'calendar', 'recursos.vencimiento') }}
+      {% if current_user.es_propietario %}
+      <div class="nav-group">Gestión</div>
+      {{ nav('gestion.propuestas', 'Propuestas', 'check', 'gestion.propuestas', propuestas_pendientes) }}
+      {{ nav('panel.panel', 'Panel de indicadores', 'chart', 'panel.panel') }}
+      {{ nav('panel.reportes_inicio', 'Reportes', 'file', 'panel.reportes') }}
+      {{ nav('gestion.usuarios', 'Usuarios', 'users', 'gestion.usuario') }}
+      {{ nav('gestion.configuracion', 'Configuración', 'cog', 'gestion.configuracion') }}
+      {{ nav('gestion.actividad', 'Actividad', 'shield', 'gestion.actividad') }}
+      {% endif %}
+      {{ nav('gestion.ayuda', 'Ayuda', 'help', 'gestion.ayuda') }}
+    </nav>
+    <div class="side-foot">
+      <div class="who">{{ current_user.nombre }}</div>
+      <div>{{ current_user.rol|etiqueta }}</div>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="mt-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-outline-light w-100">{{ icon('logout', 16) }} Cerrar sesión</button>
+      </form>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-light btn-menu" type="button" aria-label="Abrir menú" data-menu>{{ icon('menu') }}</button>
+      <div class="min-w-0">
+        <div class="crumb">{% block crumb %}{% endblock %}</div>
+        <h1>{% block encabezado %}{{ self.titulo() }}{% endblock %}</h1>
+      </div>
+      <div class="acciones">
+        {% block acciones %}{% endblock %}
+        <span class="red" id="estado-red" title="Estado de la conexión"><span class="dot"></span><span class="txt">En línea</span></span>
+      </div>
+    </header>
+    <main class="content">
+      {% with mensajes = get_flashed_messages(with_categories=true) %}
+        {% for cat, m in mensajes %}
+        <div class="aviso {{ {'exito': 'ok', 'error': 'danger', 'info': 'info', 'aviso': ''}.get(cat, 'info') }} mb-3" role="status">{{ m }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% block contenido %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endif %}
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, estado %}
+{% block titulo %}Mantenimiento{% endblock %}
+{% block crumb %}Órdenes de trabajo, calendario y planes preventivos{% endblock %}
+{% block acciones %}{% if current_user.es_propietario %}<a class="btn btn-primary" href="{{ url_for('mantenimiento.orden_nueva') }}">{{ icon('plus', 16) }} Nueva orden</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% include 'mantenimiento/_tabs.html' %}
+<form class="d-flex gap-2 mb-3 flex-wrap" method="get">
+  <select class="form-select w-auto" name="estado" onchange="this.form.submit()" aria-label="Estado">
+    {% for v, t in [('abiertas', 'Abiertas'), ('', 'Todas'), ('pendiente', 'Pendientes'), ('en_proceso', 'En proceso'), ('cerrada', 'Cerradas'), ('cancelada', 'Canceladas')] %}
+    <option value="{{ v }}" {{ 'selected' if estado == v }}>{{ t }}</option>{% endfor %}</select>
+  <select class="form-select w-auto" name="tipo" onchange="this.form.submit()" aria-label="Tipo">
+    <option value="">Preventivas y correctivas</option><option value="preventiva" {{ 'selected' if args.tipo == 'preventiva' }}>Preventivas</option><option value="correctiva" {{ 'selected' if args.tipo == 'correctiva' }}>Correctivas</option></select>
+</form>
+<div class="card"><div class="table-wrap"><table class="table table-hover">
+  <thead><tr><th>Código</th><th>Tipo</th><th>Equipo</th><th>Descripción</th><th>Programada</th><th>Asignado a</th><th>Estado</th></tr></thead>
+  <tbody>{% for o in ordenes %}
+  <tr><td><a class="mono fw-semibold" href="{{ url_for('mantenimiento.orden', oid=o.id) }}">{{ o.codigo }}</a></td>
+    <td><span class="badge {{ 'b-danger' if o.tipo == 'correctiva' else 'b-primary' }}">{{ o.tipo|etiqueta }}</span>{% if o.programa_id %} <span class="badge b-line">Plan</span>{% endif %}</td>
+    <td>{{ o.activo.nombre }}</td><td>{{ o.descripcion or '' }}</td>
+    <td class="text-nowrap">{{ o.fecha_programada|fecha }}{% if o.atrasada %} <span class="badge b-danger">Atrasada</span>{% endif %}</td>
+    <td>{{ (o.tecnico.nombre if o.tecnico else '') }}{{ ' / ' if o.tecnico and o.asignado }}{{ o.asignado.nombre if o.asignado else '' }}{% if not o.tecnico and not o.asignado %}<span class="text-muted">Sin asignar</span>{% endif %}</td>
+    <td>{{ estado(o.estado) }}</td></tr>
+  {% else %}<tr><td colspan="7" class="text-muted p-3">No hay órdenes con esos filtros.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

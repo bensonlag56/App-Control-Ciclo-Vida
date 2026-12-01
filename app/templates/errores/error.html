@@ -1,0 +1,9 @@
+{% extends 'base_publico.html' %}
+{% block titulo %}Error {{ codigo }}{% endblock %}
+{% block contenido %}
+<div class="container py-5 text-center" style="max-width:560px">
+  <p class="display-5 fw-semibold" style="color:var(--primary)">{{ codigo }}</p>
+  <p class="fs-5">{{ mensaje }}</p>
+  <a class="btn btn-primary mt-2" href="{{ url_for('inicio.inicio') if current_user.is_authenticated else '/' }}">Volver al inicio</a>
+</div>
+{% endblock %}

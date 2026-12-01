@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, prioridad, estado, csrf %}
+{% block titulo %}Falla · {{ f.activo.nombre }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('fallas.lista') }}">Fallas</a>{% endblock %}
+{% block contenido %}
+{% if nueva %}<div class="aviso ok mb-3"><strong>Falla registrada.</strong> Se avisó a todos los usuarios{% if ot %} y se creó la orden correctiva {{ ot.codigo }}{% endif %}.</div>{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card kpi {{ 'danger' if f.prioridad == 'alta' else ('warn' if f.prioridad == 'media' else '') }}"><div class="lbl">Prioridad asignada</div><div class="val">{{ f.prioridad|etiqueta('prioridad') }}</div><div class="sub">{{ f.prioridad_motivo }}</div></div></div>
+  <div class="col-md-4"><div class="card kpi primary"><div class="lbl">Tiempo de detección (TD)</div><div class="val">{{ f.tiempo_deteccion_h|horas }}</div><div class="sub">Inicio {{ f.inicio_estimado|fecha_hora }} · detección {{ f.detectada_en|fecha_hora }}</div></div></div>
+  <div class="col-md-4"><div class="card kpi ok"><div class="lbl">Orden de trabajo</div><div class="val">{% if ot %}<a href="{{ url_for('mantenimiento.orden', oid=ot.id) }}">{{ ot.codigo }}</a>{% else %}—{% endif %}</div><div class="sub">{% if ot %}{{ ot.tipo|etiqueta }} · {{ ot.estado|etiqueta }}{% endif %}</div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-header"><h2>Diagnóstico sugerido por el asistente</h2></div>
+      <div class="card-body" data-cargar="{{ url_for('fallas.diagnostico_parcial', fid=f.id) }}"><p class="text-muted mb-0">Buscando en los manuales…</p></div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-body">
+      <dl class="dl">
+        <dt>Equipo</dt><dd><a href="{{ url_for('activos.ficha', aid=f.activo_id) }}">{{ f.activo.nombre }}</a></dd>
+        <dt>Estado</dt><dd>{{ estado(f.estado) }}</dd>
+        <dt>Equipo detenido</dt><dd>{{ 'Sí' if f.equipo_detenido else 'No' }}</dd>
+        <dt>Reportó</dt><dd>{{ f.reportero.nombre }} ({{ f.origen|etiqueta }})</dd>
+        <dt>Síntoma</dt><dd>{{ f.sintomas }}</dd>
+      </dl>
+      {% if f.evidencias %}<div class="fotos mt-3">{% for d in f.evidencias %}<figure><a href="{{ url_for('activos.ver_documento', did=d.id) }}" target="_blank">
+        {% if d.tipo == 'foto' %}<img src="{{ url_for('activos.foto', did=d.id) }}" alt="Evidencia">{% else %}<span class="p-2 d-block">{{ icon('file') }} {{ d.nombre }}</span>{% endif %}</a></figure>{% endfor %}</div>{% endif %}
+    </div></div>
+    {% if current_user.es_propietario and f.estado != 'cerrada' %}
+    <div class="card"><div class="card-header"><h2>Cambiar prioridad</h2></div><div class="card-body">
+      <form method="post" action="{{ url_for('fallas.prioridad', fid=f.id) }}" class="row g-2">{{ csrf() }}
+        <div class="col-5"><select class="form-select" name="prioridad">{% for p in prioridades %}<option value="{{ p }}" {{ 'selected' if f.prioridad == p }}>{{ p|etiqueta('prioridad') }}</option>{% endfor %}</select></div>
+        <div class="col-7"><input class="form-control" name="motivo" placeholder="Motivo del cambio" required></div>
+        <div class="col-12"><button class="btn btn-light w-100">Guardar</button></div>
+      </form></div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

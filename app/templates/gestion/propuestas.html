@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block titulo %}Propuestas del asistente{% endblock %}
+{% block crumb %}Ninguna acción se guarda sin tu aprobación (RF-030){% endblock %}
+{% block contenido %}
+<div class="row g-3">
+  {% for p in propuestas %}<div class="col-lg-6">{% include 'asistente/_propuesta.html' %}</div>
+  {% else %}<div class="col-12"><div class="aviso ok">No hay propuestas pendientes.</div></div>{% endfor %}
+</div>
+{% endblock %}

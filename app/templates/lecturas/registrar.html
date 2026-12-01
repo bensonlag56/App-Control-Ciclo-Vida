@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, csrf %}
+{% block titulo %}Registrar lectura{% endblock %}
+{% block crumb %}<a href="{{ url_for('lecturas.identificar') }}">Lecturas</a> / {{ a.nombre }}{% endblock %}
+{% block contenido %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form class="card" method="post" data-offline="lectura" novalidate>
+      {{ csrf() }}<input type="hidden" name="client_uuid" value=""><input type="hidden" name="activo_id" value="{{ a.id }}">
+      <div class="card-body">
+        <div class="aviso ok mb-3"><strong>{{ a.nombre }}</strong> ({{ a.codigo }}) · se mide en <strong>{{ a.unidad_uso }}</strong>.
+          {% if ultima %}Última lectura: {{ ultima.fecha|fecha_hora }}{% if uso_actual is not none %}, {{ uso_actual|numero(1) }} {{ a.unidad_uso }}{% endif %}.{% endif %}</div>
+        {% if errores.confirmar %}<div class="aviso danger mb-3">{{ errores.confirmar }}
+          <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="confirmar_menor" value="1" id="cm"><label class="form-check-label" for="cm">Sí, el valor es correcto</label></div></div>{% endif %}
+        {% if errores.uso %}<div class="aviso danger mb-3">{{ errores.uso }}</div>{% endif %}
+        {% if a.unidad_uso != 'meses' %}
+        <div class="mb-3"><label class="form-label" for="uso">Valor acumulado del contador ({{ a.unidad_uso }})</label>
+          <input class="form-control form-control-lg" type="number" step="0.1" min="0" inputmode="decimal" id="uso" name="uso" value="{{ datos.uso or '' }}" autofocus></div>
+        {% endif %}
+        <div class="mb-3"><label class="form-label" for="consumo">Consumo de energía del día (kWh, opcional)</label>
+          <input class="form-control" type="number" step="0.1" min="0" inputmode="decimal" id="consumo" name="consumo_energia" value="{{ datos.consumo_energia or '' }}"></div>
+        <div class="mb-2 form-label">¿Notaste algo?</div>
+        <div class="d-flex flex-wrap gap-3 mb-3">
+          {% for o in ['Ruido extraño', 'Vibración', 'Demora más de lo normal', 'Olor extraño'] %}
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="obs" value="{{ o }}" id="o{{ loop.index }}"><label class="form-check-label" for="o{{ loop.index }}">{{ o }}</label></div>{% endfor %}
+        </div>
+        <div class="mb-3"><label class="form-label" for="observacion">Observación</label><input class="form-control" id="observacion" name="observacion" value="{{ datos.observacion or '' }}"></div>
+        <div class="d-flex gap-2 flex-wrap">
+          <button class="btn btn-primary flex-grow-1">Guardar lectura</button>
+          <button class="btn btn-light flex-grow-1" name="siguiente" value="1">Guardar y registrar otro equipo</button>
+        </div>
+      </div>
+    </form>
+  </div>
+  <div class="col-lg-5"><div class="aviso info">Si la lectura se sale del comportamiento normal del equipo (uso o consumo muy por encima de su promedio)
+    o anotas ruidos o vibraciones, el sistema avisa al propietario con una alerta de posible falla.</div></div>
+</div>
+{% endblock %}

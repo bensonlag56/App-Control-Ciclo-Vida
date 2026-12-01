@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, csrf %}
+{% block titulo %}Configuración{% endblock %}
+{% block crumb %}{{ e.razon_social }} · RUC {{ e.ruc }}{% endblock %}
+{% block contenido %}
+<form method="post" novalidate>{{ csrf() }}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-header"><h2>Alertas e indicadores</h2></div><div class="card-body">
+      {{ campo('anticipacion_dias', 'Días de anticipación para avisos', e.cfg('anticipacion_dias'), errores, 'number', ayuda='RN05: un mes en la lavandería, una semana en la distribuidora.', attrs='min="1"') }}
+      {{ campo('umbral_uso_pct', 'Avisar al llegar a este % del umbral de uso', e.cfg('umbral_uso_pct'), errores, 'number', attrs='min="50" max="100"') }}
+      {{ campo('escalamiento_horas', 'Escalar alertas altas sin atender después de (horas)', e.cfg('escalamiento_horas'), errores, 'number', ayuda='RN12: se avisa de nuevo a todos, incluido el propietario.', attrs='min="1"') }}
+      {{ campo('tolerancia_cumplimiento_dias', 'Tolerancia para considerar un preventivo «a tiempo» (días)', e.cfg('tolerancia_cumplimiento_dias'), errores, 'number', ayuda='Se usa en el indicador TC. Defínanlo en la tesis y no lo cambien durante la evaluación.', attrs='min="0"') }}
+    </div></div>
+    <div class="card"><div class="card-header"><h2>Ubicaciones</h2></div><div class="card-body">
+      <label class="form-label" for="ubicaciones">Una por línea</label>
+      <textarea class="form-control{% if errores.ubicaciones %} is-invalid{% endif %}" id="ubicaciones" name="ubicaciones" rows="4">{{ e.cfg('ubicaciones')|join('\n') }}</textarea>
+      {% if errores.ubicaciones %}<div class="invalid-feedback">{{ errores.ubicaciones }}</div>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-header"><h2>Criterios de criticidad</h2><span class="small text-muted">Los pesos deben sumar 100 %</span></div><div class="card-body">
+      {% if errores.criterios %}<div class="aviso danger mb-2">{{ errores.criterios }}</div>{% endif %}
+      {% for c in e.cfg('criterios') %}<div class="row g-2 mb-2">
+        <div class="col-8"><input class="form-control" name="nombre_{{ c.id }}" value="{{ c.nombre }}" aria-label="Nombre del criterio"></div>
+        <div class="col-4"><div class="input-group"><input class="form-control" type="number" min="0" max="100" name="peso_{{ c.id }}" value="{{ c.peso|int }}" aria-label="Peso"><span class="input-group-text">%</span></div></div></div>{% endfor %}
+      <p class="small text-muted mb-0">Al guardar, se recalcula la criticidad de todos los activos y el cambio queda en su historial. Nivel alto desde 3.8 y medio desde 2.6 (escala 1 a 5).</p>
+    </div></div>
+    <button class="btn btn-primary w-100">Guardar configuración</button>
+  </div>
+</div>
+</form>
+{% endblock %}

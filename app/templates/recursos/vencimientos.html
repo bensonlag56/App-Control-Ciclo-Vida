@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, csrf %}
+{% block titulo %}Control de vencimientos{% endblock %}
+{% block crumb %}Garantías, licencias, certificaciones, inspecciones y calibraciones{% endblock %}
+{% block acciones %}{% if current_user.es_propietario %}<a class="btn btn-primary" href="{{ url_for('recursos.vencimiento_form') }}">{{ icon('plus', 16) }} Nuevo vencimiento</a>{% endif %}{% endblock %}
+{% block contenido %}
+<div class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Equipo</th><th>Tipo</th><th>Descripción</th><th>Vence</th><th>Días</th><th>Último resultado</th><th></th></tr></thead>
+  <tbody>{% for v in vencimientos %}{% set dias = (v.fecha_vencimiento - hoy).days %}
+  <tr><td>{{ v.activo.nombre }}</td><td>{{ v.tipo|etiqueta }}</td><td>{{ v.descripcion }}</td><td>{{ v.fecha_vencimiento|fecha }}</td>
+    <td>{% if dias < 0 %}<span class="badge b-danger">Vencido</span>{% elif dias <= (v.anticipacion_dias or anticipacion) %}<span class="badge b-warn">{{ dias }} días</span>{% else %}{{ dias }}{% endif %}</td>
+    <td>{{ v.ultimo_resultado or '—' }}</td>
+    <td class="text-end text-nowrap">{% if current_user.es_propietario %}
+      <button class="btn btn-sm btn-light" data-bs-toggle="collapse" data-bs-target="#r{{ v.id }}">{{ 'Registrar resultado' if v.tipo in ('calibracion', 'inspeccion', 'certificacion') else 'Renovar' }}</button>
+      <a class="btn btn-sm btn-light" href="{{ url_for('recursos.vencimiento_form', vid=v.id) }}">{{ icon('edit', 14) }}</a>{% endif %}</td></tr>
+  {% if current_user.es_propietario %}<tr class="collapse" id="r{{ v.id }}"><td colspan="7">
+    <form class="row g-2" method="post" action="{{ url_for('recursos.vencimiento_resultado', vid=v.id) }}">{{ csrf() }}
+      {% if v.tipo in ('calibracion', 'inspeccion', 'certificacion') %}<div class="col-md-3"><input class="form-control" name="resultado" placeholder="Resultado (p. ej. conforme)"></div>
+      <div class="col-md-4"><input class="form-control" name="observacion" placeholder="Observación"></div>{% endif %}
+      <div class="col-md-3"><input class="form-control" type="date" name="nueva_fecha" required aria-label="Nueva fecha de vencimiento"></div>
+      <div class="col-md-2"><button class="btn btn-primary w-100">Guardar</button></div></form></td></tr>{% endif %}
+  {% else %}<tr><td colspan="7" class="text-muted p-3">Sin vencimientos registrados.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

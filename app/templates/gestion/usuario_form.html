@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, csrf %}
+{% block titulo %}{{ 'Editar usuario' if u else 'Nuevo usuario' }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('gestion.usuarios') }}">Usuarios</a>{% endblock %}
+{% block contenido %}
+<form class="card" method="post" style="max-width:640px" novalidate>{{ csrf() }}<div class="card-body">
+  {{ campo('nombre', 'Nombre completo', u.nombre if u else request.form.nombre, errores, requerido=True) }}
+  {{ campo('usuario', 'Usuario', u.usuario if u else request.form.usuario, errores, requerido=True, attrs='autocomplete="off"') }}
+  <div class="mb-3"><label class="form-label" for="rol">Rol</label><select class="form-select{% if errores.rol %} is-invalid{% endif %}" id="rol" name="rol">
+    <option value="operario" {{ 'selected' if not u or u.rol == 'operario' }}>Operario</option><option value="propietario" {{ 'selected' if u and u.rol == 'propietario' }}>Propietario</option></select>
+    {% if errores.rol %}<div class="invalid-feedback">{{ errores.rol }}</div>{% endif %}
+    <div class="form-text">Operario: registra lecturas, reporta fallas, hace el conteo físico, consulta al asistente y cierra sus órdenes.
+      Propietario: además gestiona activos, costos, aprobaciones, reportes y usuarios.</div></div>
+  {{ campo('telefono', 'Teléfono', u.telefono if u else '', errores, 'tel') }}
+  {{ campo('contrasena', 'Contraseña' if not u else 'Nueva contraseña (opcional)', '', errores, 'password', ayuda='Mínimo 8 caracteres. Se guarda cifrada con hash.', attrs='autocomplete="new-password"') }}
+  <button class="btn btn-primary">Guardar</button>
+</div></form>
+{% endblock %}

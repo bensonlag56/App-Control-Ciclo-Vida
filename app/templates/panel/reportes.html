@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon %}
+{% block titulo %}Reportes{% endblock %}
+{% block crumb %}Exporta en PDF o Excel{% endblock %}
+{% block contenido %}
+{% include 'panel/_filtros.html' %}
+<p class="small text-muted">Periodo del {{ desde|fecha }} al {{ hasta|fecha }}.</p>
+<div class="row g-3">
+  {% for nombre, titulo, texto in [
+    ('panel', 'Panel de indicadores', 'MTTD, IRA, cumplimiento del preventivo, activos en riesgo y pérdidas, con los registros que los originan.'),
+    ('gastos', 'Gastos por activo', 'Compra, mantenimiento, reparaciones y repuestos de cada equipo, con su detalle.'),
+    ('fichas', 'Fichas de observación', 'Registros de los indicadores TD, TE y TC con las columnas del Anexo 1 (instrumento de recolección).')] %}
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body d-flex flex-column">
+    <h2 class="mb-2">{{ titulo }}</h2><p class="text-muted flex-grow-1">{{ texto }}</p>
+    <div class="d-flex gap-2">
+      <a class="btn btn-light flex-grow-1" target="_blank" href="{{ url_for('panel.descargar', nombre=nombre, formato='pdf', **request.args) }}">{{ icon('file', 16) }} PDF</a>
+      <a class="btn btn-primary flex-grow-1" href="{{ url_for('panel.descargar', nombre=nombre, formato='xlsx', **request.args) }}">{{ icon('excel', 16) }} Excel</a>
+    </div>
+  </div></div></div>
+  {% endfor %}
+</div>
+<div class="aviso info mt-3">La ficha del indicador TC no está aún en el Anexo 1 de la tesis; el sistema la genera con las columnas Ítem, Semana, MPE, MPP y TC.</div>
+{% endblock %}

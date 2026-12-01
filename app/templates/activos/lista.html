@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon %}
+{% block titulo %}Activos{% endblock %}
+{% block crumb %}Inventario de activos críticos{% endblock %}
+{% block acciones %}
+{% if current_user.es_propietario %}
+<a class="btn btn-light" href="{{ url_for('activos.importar') }}">{{ icon('upload', 16) }} Importar Excel</a>
+<a class="btn btn-light" href="{{ url_for('activos.etiquetas') }}">{{ icon('qr', 16) }} Etiquetas QR</a>
+<a class="btn btn-light" href="{{ url_for('asistente.chat') }}?q=registrar">{{ icon('chat', 16) }} Registrar conversando</a>
+<a class="btn btn-primary" href="{{ url_for('activos.nuevo') }}">{{ icon('plus', 16) }} Registrar activo</a>
+{% endif %}
+{% endblock %}
+{% block contenido %}
+<form class="card mb-3" method="get" id="filtros">
+  <div class="card-body row g-2 align-items-end">
+    <div class="col-md-4"><label class="form-label small" for="q">Buscar</label>
+      <input class="form-control" id="q" name="q" value="{{ args.q or '' }}" placeholder="Nombre, código o marca"></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="categoria">Categoría</label>
+      <select class="form-select" id="categoria" name="categoria"><option value="">Todas</option>{% for c in categorias %}<option {{ 'selected' if args.categoria == c }}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="estado">Estado</label>
+      <select class="form-select" id="estado" name="estado"><option value="">Todos</option>{% for e in estados %}<option value="{{ e }}" {{ 'selected' if args.estado == e }}>{{ e|etiqueta }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="ubicacion">Ubicación</label>
+      <select class="form-select" id="ubicacion" name="ubicacion"><option value="">Todas</option>{% for u in ubicaciones %}<option {{ 'selected' if args.ubicacion == u }}>{{ u }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="criticidad">Criticidad</label>
+      <select class="form-select" id="criticidad" name="criticidad"><option value="">Todas</option>{% for n in ['alta', 'media', 'baja'] %}<option value="{{ n }}" {{ 'selected' if args.criticidad == n }}>{{ n|etiqueta('prioridad') }}</option>{% endfor %}</select></div>
+  </div>
+</form>
+<div class="card" id="tabla-activos">{% include 'activos/_tabla.html' %}</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const f = document.getElementById('filtros');
+  const t = document.getElementById('tabla-activos');
+  let espera;
+  const cargar = async () => {
+    const p = new URLSearchParams(new FormData(f)); p.set('parcial', '1');
+    const r = await fetch('?' + p.toString(), { credentials: 'same-origin' });
+    t.innerHTML = await r.text();
+    p.delete('parcial'); history.replaceState(null, '', '?' + p.toString());
+  };
+  f.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(cargar, 250); });
+  f.addEventListener('submit', e => { e.preventDefault(); cargar(); });
+})();
+</script>
+{% endblock %}

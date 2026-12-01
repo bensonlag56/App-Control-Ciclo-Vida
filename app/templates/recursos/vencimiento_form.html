@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, csrf %}
+{% block titulo %}{{ 'Editar vencimiento' if v else 'Nuevo vencimiento' }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('recursos.vencimientos') }}">Vencimientos</a>{% endblock %}
+{% block contenido %}
+<form class="card" method="post" style="max-width:640px" novalidate>{{ csrf() }}<div class="card-body">
+  <div class="mb-3"><label class="form-label" for="activo_id">Equipo <span class="text-danger">*</span></label>
+    <select class="form-select{% if errores.activo_id %} is-invalid{% endif %}" id="activo_id" name="activo_id"><option value="">Elige…</option>{% for a in activos %}
+      <option value="{{ a.id }}" {{ 'selected' if (v and v.activo_id == a.id) or activo_id == a.id }}>{{ a.nombre }}</option>{% endfor %}</select>
+    {% if errores.activo_id %}<div class="invalid-feedback">{{ errores.activo_id }}</div>{% endif %}</div>
+  <div class="mb-3"><label class="form-label" for="tipo">Tipo</label><select class="form-select" id="tipo" name="tipo">{% for t in tipos %}<option value="{{ t }}" {{ 'selected' if v and v.tipo == t }}>{{ t|etiqueta }}</option>{% endfor %}</select></div>
+  {{ campo('descripcion', 'Descripción', v.descripcion if v else '', errores, requerido=True) }}
+  <div class="row">
+    <div class="col-md-6">{{ campo('fecha_vencimiento', 'Fecha de vencimiento', v.fecha_vencimiento.isoformat() if v else '', errores, 'date', requerido=True) }}</div>
+    <div class="col-md-6">{{ campo('anticipacion_dias', 'Avisar con días de anticipación', v.anticipacion_dias if v else '', errores, 'number', ayuda='Vacío: la anticipación general de la empresa.', attrs='min="0"') }}</div>
+  </div>
+  <button class="btn btn-primary">Guardar</button>
+</div></form>
+{% endblock %}

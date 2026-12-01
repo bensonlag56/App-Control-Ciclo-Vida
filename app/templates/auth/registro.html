@@ -1,0 +1,33 @@
+{% extends 'base_publico.html' %}
+{% from '_macros.html' import campo, csrf %}
+{% block titulo %}Registrar empresa{% endblock %}
+{% block contenido %}
+<div class="container py-5" style="max-width:720px">
+  <a href="/" class="small">← Volver</a>
+  <h1 class="fs-3 my-3">Registrar mi empresa</h1>
+  <div class="card"><div class="card-body p-4">
+    <form method="post" novalidate>
+      {{ csrf() }}
+      <h2 class="mb-3">Empresa</h2>
+      <div class="row">
+        <div class="col-md-4">{{ campo('ruc', 'RUC', datos.ruc, errores, requerido=True, attrs='inputmode="numeric" maxlength="11"') }}</div>
+        <div class="col-md-8">{{ campo('razon_social', 'Razón social', datos.razon_social, errores, requerido=True) }}</div>
+      </div>
+      {{ campo('rubro', 'Rubro', datos.rubro, errores, ayuda='Por ejemplo: lavandería, distribución de alimentos.') }}
+      <h2 class="mb-3 mt-2">Propietario</h2>
+      {{ campo('nombre', 'Nombre completo', datos.nombre, errores, requerido=True) }}
+      {{ campo('usuario', 'Usuario', datos.usuario, errores, requerido=True, attrs='autocomplete="username"') }}
+      <div class="row">
+        <div class="col-md-6">{{ campo('contrasena', 'Contraseña', '', errores, 'password', requerido=True, attrs='autocomplete="new-password"') }}</div>
+        <div class="col-md-6">{{ campo('confirmar', 'Repite la contraseña', '', errores, 'password', requerido=True, attrs='autocomplete="new-password"') }}</div>
+      </div>
+      <div class="form-check mb-3">
+        <input class="form-check-input{% if errores.acepto %} is-invalid{% endif %}" type="checkbox" name="acepto" id="acepto" value="1">
+        <label class="form-check-label" for="acepto">Leí y acepto el <a href="{{ url_for('auth.aviso') }}" target="_blank">aviso de privacidad</a> (Ley N.º 29733).</label>
+        {% if errores.acepto %}<div class="invalid-feedback">{{ errores.acepto }}</div>{% endif %}
+      </div>
+      <button class="btn btn-primary">Registrar empresa</button>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

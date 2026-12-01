@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, csrf %}
+{% block titulo %}{{ 'Editar repuesto' if r else 'Nuevo repuesto' }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('recursos.repuestos') }}">Repuestos</a>{% endblock %}
+{% block contenido %}
+<form class="card" method="post" style="max-width:640px" novalidate>{{ csrf() }}<div class="card-body">
+  <div class="row">
+    <div class="col-md-4">{{ campo('codigo', 'Código', r.codigo if r else '', errores) }}</div>
+    <div class="col-md-8">{{ campo('nombre', 'Nombre', r.nombre if r else request.form.nombre, errores, requerido=True) }}</div>
+    <div class="col-md-4 mb-3"><label class="form-label" for="tipo">Tipo</label><select class="form-select" id="tipo" name="tipo">
+      <option value="repuesto">Repuesto</option><option value="insumo" {{ 'selected' if r and r.tipo == 'insumo' }}>Insumo</option></select></div>
+    <div class="col-md-4">{{ campo('unidad', 'Unidad', r.unidad if r else 'unid.', errores) }}</div>
+    <div class="col-md-4">{{ campo('stock_minimo', 'Stock mínimo', r.stock_minimo if r else 1, errores, 'number', attrs='step="0.1" min="0"') }}</div>
+    <div class="col-md-6">{{ campo('costo_unitario', 'Costo unitario (S/)', r.costo_unitario if r else '', errores, 'number', attrs='step="0.01" min="0"') }}</div>
+    {% if not r %}<div class="col-md-6">{{ campo('stock_inicial', 'Stock inicial', '', errores, 'number', attrs='step="0.1" min="0"') }}</div>{% endif %}
+  </div>
+  <button class="btn btn-primary">Guardar</button>
+</div></form>
+{% endblock %}

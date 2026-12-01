@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, prioridad %}
+{% block titulo %}Panel de indicadores{% endblock %}
+{% block crumb %}MTTD (TD), IRA (TE) y cumplimiento del mantenimiento preventivo (TC){% endblock %}
+{% block acciones %}
+<a class="btn btn-light" href="{{ url_for('panel.descargar', nombre='panel', formato='pdf', **request.args) }}" target="_blank">{{ icon('file', 16) }} PDF</a>
+<a class="btn btn-light" href="{{ url_for('panel.descargar', nombre='panel', formato='xlsx', **request.args) }}">{{ icon('excel', 16) }} Excel</a>
+{% endblock %}
+{% block contenido %}
+{% include 'panel/_filtros.html' %}
+<p class="small text-muted">Del {{ d.desde|fecha }} al {{ d.hasta|fecha }}. Los indicadores se calculan en Python a partir de los registros (RNF-13), no con el modelo de lenguaje.</p>
+{% set ira = d.ira.ultimo %}{% set tc = d.tc %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl"><div class="card kpi primary"><div class="lbl">MTTD · tiempo medio de detección</div><div class="val">{{ d.mttd|horas }}</div><div class="sub">{{ d.n_fallas }} fallas en el periodo</div></div></div>
+  <div class="col-6 col-xl"><div class="card kpi {{ 'ok' if ira and ira.ira|float >= 95 else 'warn' }}"><div class="lbl">IRA · exactitud del registro</div><div class="val">{{ (ira.ira|numero(1) ~ ' %') if ira else '—' }}</div><div class="sub">{% if ira %}último conteo: {{ ira.cerrado_en|fecha }}{% else %}sin conteos{% endif %}</div></div></div>
+  <div class="col-6 col-xl"><div class="card kpi {{ 'ok' if tc.tc is not none and tc.tc >= 90 else 'warn' }}"><div class="lbl">TC · cumplimiento del preventivo</div><div class="val">{{ '%.1f %%'|format(tc.tc) if tc.tc is not none else '—' }}</div><div class="sub">{{ tc.a_tiempo }} de {{ tc.programadas }} preventivos a tiempo</div></div></div>
+  <div class="col-6 col-xl"><div class="card kpi {{ 'danger' if d.riesgo else 'ok' }}"><div class="lbl">Activos en riesgo</div><div class="val">{{ d.riesgo|length }}</div><div class="sub">falla abierta, lecturas anómalas o desgaste avanzado</div></div></div>
+  <div class="col-12 col-xl"><div class="card kpi warn"><div class="lbl">Pérdidas estimadas</div><div class="val">{{ d.perdidas|soles }}</div><div class="sub">horas detenido × costo por hora</div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="card"><div class="card-header"><h2>MTTD por mes</h2><span class="small text-muted">horas</span></div><div class="card-body" style="height:240px"><canvas id="g-mttd"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header"><h2>Cumplimiento del preventivo</h2><span class="small text-muted">%</span></div><div class="card-body" style="height:240px"><canvas id="g-tc"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header"><h2>IRA por conteo físico</h2><span class="small text-muted">%</span></div><div class="card-body" style="height:240px"><canvas id="g-ira"></canvas></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header"><h2>Fallas por activo</h2></div><div class="card-body" style="height:260px"><canvas id="g-fallas"></canvas></div></div></div>
+  <div class="col-lg-8"><div class="card h-100"><div class="card-header"><h2>Activos en riesgo</h2></div><ul class="list-group list-group-flush">
+    {% for a, m in d.riesgo %}<li class="list-group-item"><a href="{{ url_for('activos.ficha', aid=a.id) }}">{{ a.nombre }}</a>: {{ m|join(', ') }}</li>{% else %}<li class="list-group-item text-muted">Ninguno.</li>{% endfor %}</ul></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header"><h2>Fallas que originan el MTTD</h2></div><div class="table-wrap" style="max-height:340px"><table class="table table-sm">
+    <thead><tr><th>Detección</th><th>Inicio</th><th>Activo</th><th>Prioridad</th><th class="text-end">TD</th></tr></thead><tbody>
+    {% for f in d.fallas|reverse %}<tr><td><a href="{{ url_for('fallas.detalle', fid=f.id) }}">{{ f.detectada_en|fecha_hora }}</a></td><td>{{ f.inicio_estimado|fecha_hora }}</td><td>{{ f.activo.nombre }}</td><td>{{ prioridad(f.prioridad) }}</td><td class="text-end">{{ f.tiempo_deteccion_h|horas }}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-muted p-3">Sin fallas en el periodo.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header"><h2>Preventivos que originan el TC</h2></div><div class="table-wrap" style="max-height:340px"><table class="table table-sm">
+    <thead><tr><th>Orden</th><th>Activo</th><th>Programada</th><th>Cierre</th><th>¿A tiempo?</th></tr></thead><tbody>
+    {% set tol = empresa_actual.cfg('tolerancia_cumplimiento_dias')|int %}
+    {% for o in tc.ordenes|reverse %}{% set ok = o.estado == 'cerrada' and o.fecha_cierre and (o.fecha_cierre.date() - o.fecha_programada).days <= tol %}
+    <tr><td><a class="mono" href="{{ url_for('mantenimiento.orden', oid=o.id) }}">{{ o.codigo }}</a></td><td>{{ o.activo.nombre }}</td><td>{{ o.fecha_programada|fecha }}</td><td>{{ o.fecha_cierre|fecha }}</td>
+      <td>{% if o.estado == 'cancelada' %}<span class="text-muted">Cancelada (no cuenta)</span>{% elif ok %}<span class="badge b-ok">Sí</span>{% else %}<span class="badge b-danger">No</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-muted p-3">Sin preventivos programados en el periodo.</td></tr>{% endfor %}</tbody></table></div>
+    <div class="small text-muted p-2 border-top">A tiempo: cerrada hasta {{ tol }} día(s) después de la fecha programada (se cambia en Configuración).</div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script>
+const mttd = {{ d.mttd_mes|tojson }}, tcm = {{ d.tc_mes|tojson }}, ira = {{ d.ira.serie|tojson }}, fpa = {{ d.fallas_por_activo|tojson }};
+grafico('g-mttd', 'line', mttd.map(x => x.etiqueta), [{ label: 'MTTD (h)', data: mttd.map(x => x.valor) }]);
+grafico('g-tc', 'bar', tcm.map(x => x.etiqueta), [{ label: 'TC (%)', data: tcm.map(x => x.valor) }], { scales: { y: { beginAtZero: true, max: 100 } } });
+grafico('g-ira', 'line', ira.map(x => x.etiqueta), [{ label: 'IRA (%)', data: ira.map(x => x.valor) }], { scales: { y: { beginAtZero: true, max: 100 } } });
+grafico('g-fallas', 'bar', fpa.map(x => x[0]), [{ label: 'Fallas', data: fpa.map(x => x[1]) }], { indexAxis: 'y' });
+</script>
+{% endblock %}

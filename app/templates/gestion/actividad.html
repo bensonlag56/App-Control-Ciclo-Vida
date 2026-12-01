@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import estado %}
+{% block titulo %}Actividad{% endblock %}
+{% block crumb %}Registro de auditoría (RNF-10){% endblock %}
+{% block contenido %}
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card">
+    <div class="card-header"><h2>Acciones</h2>
+      <form method="get"><select class="form-select form-select-sm" name="usuario_id" onchange="this.form.submit()" aria-label="Usuario"><option value="">Todos los usuarios</option>
+        {% for u in usuarios %}<option value="{{ u.id }}" {{ 'selected' if args.usuario_id == u.id|string }}>{{ u.nombre }}</option>{% endfor %}</select></form></div>
+    <div class="table-wrap"><table class="table table-sm"><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead><tbody>
+    {% for r in registros %}<tr><td class="text-nowrap">{{ r.fecha|fecha_hora }}</td><td>{{ r.usuario.nombre if r.usuario else 'Sistema' }}</td><td>{{ r.accion }}</td><td class="small">{{ r.detalle or '' }}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-muted p-3">Sin registros.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header"><h2>Propuestas decididas</h2></div><ul class="list-group list-group-flush">
+    {% for p in decididas %}<li class="list-group-item"><div class="d-flex gap-2">{{ estado(p.estado) }}<span class="small text-muted ms-auto">{{ p.decidida_en|fecha_hora }}</span></div>
+      <div class="small fw-semibold">{{ p.titulo }}</div><div class="small text-muted">{{ p.decisor.nombre if p.decisor else '' }}{% if p.motivo %} · {{ p.motivo }}{% endif %}</div></li>
+    {% else %}<li class="list-group-item text-muted">Aún no hay decisiones.</li>{% endfor %}</ul></div></div>
+</div>
+{% endblock %}

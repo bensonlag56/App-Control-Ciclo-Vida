@@ -1,0 +1,15 @@
+{% if b.tipo == 'sugerencias' %}
+<div class="chips">{% for s in b['items'] %}<button type="button" class="chip" data-preguntar="{{ s }}">{{ s }}</button>{% endfor %}</div>
+{% elif b.tipo == 'enlace' %}
+<div><a href="{{ b.url }}">{{ b.texto }} →</a></div>
+{% elif b.tipo == 'tabla' %}
+<div class="border rounded bg-white">
+  <div class="d-flex align-items-center p-2 border-bottom"><strong class="small">{{ b.titulo }}</strong>
+    {% if b.exportable and b.clave %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{{ url_for('asistente.exportar_tabla', clave=b.clave) }}">Exportar a Excel</a>{% endif %}</div>
+  <div class="table-wrap" style="max-height:320px">
+    <table class="table table-sm"><thead><tr>{% for h in b.encabezados %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for f in b.filas[:50] %}<tr>{% for v in f %}<td>{{ '' if v is none else v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+  </div>
+  {% if b.filas|length > 50 %}<div class="small text-muted p-2">Se muestran 50 de {{ b.filas|length }} filas; el Excel las incluye todas.</div>{% endif %}
+</div>
+{% endif %}

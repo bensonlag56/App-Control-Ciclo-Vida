@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, csrf %}
+{% block titulo %}Mantenimiento{% endblock %}
+{% block crumb %}Planes de mantenimiento preventivo{% endblock %}
+{% block acciones %}{% if current_user.es_propietario %}<a class="btn btn-primary" href="{{ url_for('mantenimiento.plan_form') }}">{{ icon('plus', 16) }} Nuevo plan</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% include 'mantenimiento/_tabs.html' %}
+<div class="aviso info mb-3">Cuando un plan entra en la anticipación configurada o supera el {{ empresa_actual.cfg('umbral_uso_pct') }} % de su umbral de uso,
+  el agente de mantenimiento genera una alerta y una propuesta de orden preventiva para que el propietario la apruebe.</div>
+<div class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Equipo</th><th>Plan</th><th>Frecuencia</th><th>Próximo</th><th>Avance</th><th></th></tr></thead>
+  <tbody>{% for p, est in planes %}
+  <tr><td><a href="{{ url_for('activos.ficha', aid=p.activo_id) }}">{{ p.activo.nombre }}</a></td><td>{{ p.descripcion }}</td>
+    <td>{% if p.disparador == 'fecha' %}Cada {{ p.frecuencia_dias }} días{% else %}Cada {{ p.umbral_uso|numero }} {{ p.activo.unidad_uso }}{% endif %}</td>
+    <td class="text-nowrap">{% if est.fecha %}{{ est.fecha|fecha }}{% if est.dias is not none %} <span class="small {{ 'text-danger' if est.dias < 0 else 'text-muted' }}">({{ 'en ' ~ est.dias ~ ' días' if est.dias >= 0 else 'vencido hace ' ~ (-est.dias) ~ ' días' }})</span>{% endif %}{% else %}—{% endif %}</td>
+    <td style="min-width:160px">{% if p.disparador == 'uso' and est.pct is not none %}
+      <div class="bar {{ 'danger' if est.pct >= 100 else ('warn' if est.pct >= 90 else '') }}"><span style="width:{{ [est.pct, 100]|min }}%"></span></div>
+      <div class="small">{{ '%.0f'|format(est.pct) }} % · quedan {{ est.restante|numero }} {{ p.activo.unidad_uso }}</div>{% else %}—{% endif %}</td>
+    <td class="text-end text-nowrap">{% if current_user.es_propietario %}<a class="btn btn-sm btn-light" href="{{ url_for('mantenimiento.plan_form', pid=p.id) }}">{{ icon('edit', 14) }}</a>
+      <form class="d-inline" method="post" action="{{ url_for('mantenimiento.plan_desactivar', pid=p.id) }}" onsubmit="return confirm('¿Desactivar este plan?')">{{ csrf() }}<button class="btn btn-sm btn-light">{{ icon('trash', 14) }}</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="text-muted p-3">No hay planes preventivos.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

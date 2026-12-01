@@ -1,0 +1,73 @@
+{% extends 'base_publico.html' %}
+{% from '_macros.html' import icon %}
+{% block titulo %}Bienvenida{% endblock %}
+{% block clase_body %}lp{% endblock %}
+{% block contenido %}
+<nav class="lp-nav">
+  <div class="container d-flex align-items-center py-3 gap-3">
+    <a class="d-flex align-items-center gap-2 text-white text-decoration-none fw-semibold" href="/">
+      <span class="brand-mark">{{ icon('box', 20) }}</span> Control de activos
+    </a>
+    <div class="ms-auto d-flex gap-2">
+      <a class="btn btn-outline-light btn-sm" href="{{ url_for('auth.registro') }}">Registrar empresa</a>
+      <a class="btn btn-light btn-sm" href="{{ url_for('auth.login') }}">Iniciar sesión</a>
+    </div>
+  </div>
+</nav>
+<header class="lp-hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <h1 class="mb-3">Tus equipos críticos, bajo control desde un solo lugar</h1>
+        <p class="mb-4">Reporta fallas en menos de un minuto, programa el mantenimiento preventivo, cuenta tu inventario con códigos QR
+          y consulta a un asistente con agentes de inteligencia artificial que conoce tus equipos y sus manuales.</p>
+        <div class="d-flex gap-2 flex-wrap">
+          <a class="btn btn-light btn-lg" href="{{ url_for('auth.login') }}">Iniciar sesión</a>
+          <a class="btn btn-outline-light btn-lg" href="#funciones">Ver cómo funciona</a>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="bg-white text-dark rounded-3 p-3 shadow">
+          <div class="d-flex gap-2 mb-3"><span class="badge b-alta">Alta</span><strong>Falla registrada · Lavadora 2</strong></div>
+          <div class="row g-2 small">
+            <div class="col-4"><div class="kpi card danger"><div class="lbl">Prioridad</div><div class="val fs-5">Alta</div></div></div>
+            <div class="col-4"><div class="kpi card primary"><div class="lbl">Detección</div><div class="val fs-5">3 h</div></div></div>
+            <div class="col-4"><div class="kpi card ok"><div class="lbl">Orden</div><div class="val fs-5">OT-019</div></div></div>
+          </div>
+          <p class="small text-muted mt-3 mb-0">Ejemplo con datos ficticios.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<section class="py-5" id="funciones">
+  <div class="container">
+    <h2 class="fs-3 mb-4">Lo que resuelve</h2>
+    <div class="row g-3">
+      {% for ico, tit, txt in [
+        ('alert', 'Fallas detectadas a tiempo', 'Formulario corto o mensaje al asistente; prioridad automática y tiempo de detección (MTTD).'),
+        ('qr', 'Inventario que coincide', 'Etiquetas QR por equipo y conteo físico con la cámara del celular; tasa de exactitud (IRA).'),
+        ('calendar', 'Mantenimiento que se cumple', 'Planes por fecha o por uso, órdenes de trabajo y tasa de cumplimiento del preventivo.'),
+        ('chat', 'Asistente con agentes de IA', 'Consulta el estado de tus equipos y lo que dicen sus manuales; propone acciones que tú apruebas.'),
+        ('activity', 'Lecturas de uso', 'Horas, ciclos, kilómetros y consumo; avisa cuando una lectura sale de lo normal.'),
+        ('chart', 'Indicadores y reportes', 'Panel con MTTD, IRA y cumplimiento del preventivo, exportable a PDF y Excel.')] %}
+      <div class="col-md-6 col-lg-4"><div class="lp-card"><div class="ico">{{ icon(ico) }}</div><h3 class="mb-1">{{ tit }}</h3><p class="text-muted mb-0">{{ txt }}</p></div></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+<section class="py-5" style="background:var(--surface-2)">
+  <div class="container">
+    <h2 class="fs-3 mb-4">Cómo funciona</h2>
+    <div class="row g-3">
+      <div class="col-md-4"><div class="lp-card"><span class="badge b-primary mb-2">1</span><h3>Registra tus activos</h3><p class="text-muted mb-0">Uno por uno, desde Excel o conversando con el asistente, con fotos, documentos y criticidad.</p></div></div>
+      <div class="col-md-4"><div class="lp-card"><span class="badge b-primary mb-2">2</span><h3>Opera el día a día</h3><p class="text-muted mb-0">Tu equipo registra lecturas y fallas desde el celular, incluso sin conexión.</p></div></div>
+      <div class="col-md-4"><div class="lp-card"><span class="badge b-primary mb-2">3</span><h3>Decide con datos</h3><p class="text-muted mb-0">Alertas, órdenes de trabajo e indicadores para saber qué atender primero.</p></div></div>
+    </div>
+  </div>
+</section>
+<footer class="py-4 text-center small text-muted">
+  Aplicación web con agentes de IA para controlar el ciclo de vida en activos críticos · Trujillo 2026 ·
+  <a href="{{ url_for('auth.aviso') }}">Aviso de privacidad</a>
+</footer>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, prioridad, estado %}
+{% block titulo %}Fallas{% endblock %}
+{% block crumb %}Seguimiento de los reportes{% endblock %}
+{% block acciones %}<a class="btn btn-danger" href="{{ url_for('fallas.nueva') }}">{{ icon('alert', 16) }} Reportar falla</a>{% endblock %}
+{% block contenido %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card kpi danger"><div class="lbl">Fallas abiertas</div><div class="val">{{ kpi.abiertas }}</div></div></div>
+  <div class="col-md-4"><div class="card kpi primary"><div class="lbl">MTTD del mes</div><div class="val">{{ kpi.mttd_mes|horas }}</div></div></div>
+  <div class="col-md-4"><div class="card kpi"><div class="lbl">MTTD histórico</div><div class="val">{{ kpi.mttd_hist|horas }}</div></div></div>
+</div>
+<form class="card mb-3" method="get"><div class="card-body row g-2 align-items-end">
+  <div class="col-md-3"><label class="form-label small" for="estado">Estado</label><select class="form-select" id="estado" name="estado" onchange="this.form.submit()">
+    <option value="">Todos</option><option value="abiertas" {{ 'selected' if args.estado == 'abiertas' }}>Abiertas</option>
+    {% for e in ['reportada', 'en_atencion', 'cerrada'] %}<option value="{{ e }}" {{ 'selected' if args.estado == e }}>{{ e|etiqueta }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label small" for="prioridad">Prioridad</label><select class="form-select" id="prioridad" name="prioridad" onchange="this.form.submit()">
+    <option value="">Todas</option>{% for p in ['alta', 'media', 'baja'] %}<option value="{{ p }}" {{ 'selected' if args.prioridad == p }}>{{ p|etiqueta('prioridad') }}</option>{% endfor %}</select></div>
+  <div class="col-md-4"><label class="form-label small" for="activo_id">Activo</label><select class="form-select" id="activo_id" name="activo_id" onchange="this.form.submit()">
+    <option value="">Todos</option>{% for a in activos %}<option value="{{ a.id }}" {{ 'selected' if args.activo_id == a.id|string }}>{{ a.nombre }}</option>{% endfor %}</select></div>
+</div></form>
+<div class="card"><div class="table-wrap"><table class="table table-hover">
+  <thead><tr><th>Detección</th><th>Equipo</th><th>Síntoma</th><th>Prioridad</th><th>T. detección</th><th>Estado</th><th>Reportó</th></tr></thead>
+  <tbody>{% for f in fallas %}
+    <tr><td class="text-nowrap"><a href="{{ url_for('fallas.detalle', fid=f.id) }}">{{ f.detectada_en|fecha_hora }}</a></td><td>{{ f.activo.nombre }}</td>
+      <td>{{ f.sintomas[:90] }}{% if f.origen == 'asistente' %} <span class="badge b-line">Vía asistente</span>{% endif %}</td>
+      <td>{{ prioridad(f.prioridad) }}</td><td>{{ f.tiempo_deteccion_h|horas }}</td><td>{{ estado(f.estado) }}</td><td>{{ f.reportero.nombre }}</td></tr>
+  {% else %}<tr><td colspan="7" class="text-muted p-3">No hay fallas con esos filtros.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

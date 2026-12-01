@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, csrf %}
+{% block titulo %}Etiquetas QR{% endblock %}
+{% block crumb %}<a href="{{ url_for('activos.lista') }}">Activos</a>{% endblock %}
+{% block contenido %}
+<form method="post" target="_blank">{{ csrf() }}
+  <div class="d-flex gap-2 mb-3 flex-wrap">
+    <button type="button" class="btn btn-light" onclick="document.querySelectorAll('[name=ids]').forEach(c => c.checked = true)">Seleccionar todos</button>
+    <button type="button" class="btn btn-light" onclick="document.querySelectorAll('[name=ids]').forEach(c => c.checked = false)">Quitar selección</button>
+    <button class="btn btn-primary ms-auto">{{ icon('file', 16) }} Generar PDF para imprimir</button>
+  </div>
+  <div class="row g-3">
+    {% for a in activos %}
+    <div class="col-6 col-md-4 col-xl-3">
+      <label class="card h-100 p-3 d-flex flex-row gap-3 align-items-center" style="cursor:pointer">
+        <input class="form-check-input" type="checkbox" name="ids" value="{{ a.id }}" checked>
+        <img src="{{ url_for('activos.qr_png', aid=a.id) }}" alt="QR de {{ a.nombre }}" width="72" height="72" loading="lazy">
+        <span><span class="mono fw-semibold d-block">{{ a.codigo }}</span><span class="small">{{ a.nombre }}</span></span>
+      </label>
+    </div>
+    {% endfor %}
+  </div>
+</form>
+<p class="small text-muted mt-3">Cada código abre la ficha del equipo al escanearlo con la cámara del celular (pide iniciar sesión). Dentro de la aplicación se usa
+  para registrar lecturas, reportar fallas y hacer el conteo físico.</p>
+{% endblock %}

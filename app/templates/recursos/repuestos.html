@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, csrf %}
+{% block titulo %}Repuestos e insumos{% endblock %}
+{% block crumb %}Stock, mínimos y movimientos{% endblock %}
+{% block acciones %}{% if current_user.es_propietario %}<a class="btn btn-primary" href="{{ url_for('recursos.repuesto_form') }}">{{ icon('plus', 16) }} Nuevo repuesto</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% if bajos %}<div class="aviso danger mb-3"><strong>Por debajo del stock mínimo:</strong> {{ bajos|map(attribute='nombre')|join(', ') }}.</div>{% endif %}
+<div class="card mb-3"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Código</th><th>Nombre</th><th>Tipo</th><th class="text-end">Stock</th><th class="text-end">Mínimo</th>{% if current_user.es_propietario %}<th class="text-end">Costo unit.</th>{% endif %}<th>Estado</th><th></th></tr></thead>
+  <tbody>{% for r in repuestos %}{% set bajo = r.stock|float < r.stock_minimo|float %}
+  <tr><td class="mono">{{ r.codigo or '—' }}</td><td>{{ r.nombre }}</td><td>{{ r.tipo|capitalize }}</td><td class="text-end">{{ r.stock|numero(1) }} {{ r.unidad }}</td><td class="text-end">{{ r.stock_minimo|numero(1) }}</td>
+    {% if current_user.es_propietario %}<td class="text-end">{{ r.costo_unitario|soles }}</td>{% endif %}
+    <td>{% if bajo %}<span class="badge b-danger">Stock bajo</span>{% else %}<span class="badge b-ok">Suficiente</span>{% endif %}</td>
+    <td class="text-end text-nowrap">{% if current_user.es_propietario %}
+      <form class="d-inline-flex gap-1" method="post" action="{{ url_for('recursos.repuesto_ingreso', rid=r.id) }}">{{ csrf() }}
+        <input class="form-control form-control-sm" style="width:80px" type="number" step="0.1" min="0.1" name="cantidad" placeholder="Cant." aria-label="Cantidad" required>
+        <button class="btn btn-sm btn-light">Ingreso</button></form>
+      <a class="btn btn-sm btn-light" href="{{ url_for('recursos.repuesto_form', rid=r.id) }}">{{ icon('edit', 14) }}</a>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="8" class="text-muted p-3">Sin repuestos registrados.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="card"><div class="card-header"><h2>Movimientos</h2><span class="small text-muted">Las salidas se registran al cerrar una orden de trabajo</span></div>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Fecha</th><th>Repuesto</th><th>Tipo</th><th class="text-end">Cantidad</th><th>Orden</th><th>Usuario</th></tr></thead><tbody>
+  {% for m in movimientos %}<tr><td>{{ m.fecha|fecha_hora }}</td><td>{{ m.repuesto.nombre }}</td><td><span class="badge {{ 'b-ok' if m.tipo == 'entrada' else 'b-warn' }}">{{ m.tipo|etiqueta }}</span></td>
+    <td class="text-end">{{ m.cantidad|numero(1) }}</td><td>{% if m.orden %}<a class="mono" href="{{ url_for('mantenimiento.orden', oid=m.orden_id) }}">{{ m.orden.codigo }}</a>{% else %}—{% endif %}</td><td>{{ m.usuario.nombre if m.usuario else '—' }}</td></tr>
+  {% else %}<tr><td colspan="6" class="text-muted p-3">Sin movimientos.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block titulo %}Ayuda{% endblock %}
+{% block crumb %}Guías breves para empezar{% endblock %}
+{% block contenido %}
+<div class="row g-3">
+  {% for titulo, pasos in [
+    ('Reportar una falla', ['Toca «Reportar falla» en el inicio.', 'Elige el equipo o escanea su QR.', 'Indica desde qué hora aproximada ocurre y describe lo que notaste.', 'Marca si quedó detenido y adjunta una foto si puedes.', 'Envía: el sistema asigna la prioridad y avisa a todos.']),
+    ('Registrar una lectura', ['Toca «Registrar lectura».', 'Escanea el QR del equipo o elígelo de la lista.', 'Escribe el valor del contador (horas, ciclos o km) y el consumo si lo tienes.', 'Marca ruidos, vibraciones u olores si los notaste.', 'Guarda. Si algo sale de lo normal, se genera una alerta.']),
+    ('Hacer el conteo físico', ['Toca «Conteo físico» y elige la ubicación.', 'Escanea el QR de cada equipo que encuentres.', 'Anota los equipos que no tienen registro.', 'Cierra el conteo: el sistema calcula el IRA.']),
+    ('Usar el asistente', ['Escribe o dicta tu pregunta con el micrófono.', 'Pregunta por el estado, el mantenimiento o las fallas de un equipo, o por lo que dice su manual.', 'Si le cuentas una falla, prepara el reporte para que lo confirmes.', 'Las acciones que propone solo se guardan cuando alguien las aprueba.']),
+    ('Sin conexión', ['Si se cae el internet, el indicador de arriba se pone en rojo.', 'Las fallas y lecturas se guardan en el celular.', 'Al volver la conexión se envían solas, sin duplicarse.'])] %}
+  <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-header"><h2>{{ titulo }}</h2></div><div class="card-body"><ol class="mb-0 ps-3">{% for p in pasos %}<li>{{ p }}</li>{% endfor %}</ol></div></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

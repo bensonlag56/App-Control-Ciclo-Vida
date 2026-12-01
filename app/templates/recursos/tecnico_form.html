@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, csrf %}
+{% block titulo %}{{ 'Editar técnico' if t else 'Nuevo técnico' }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('recursos.tecnicos') }}">Técnicos</a>{% endblock %}
+{% block contenido %}
+<form class="card" method="post" style="max-width:640px" novalidate>{{ csrf() }}<div class="card-body">
+  {{ campo('nombre', 'Nombre', t.nombre if t else request.form.nombre, errores, requerido=True) }}
+  {{ campo('especialidad', 'Especialidad', t.especialidad if t else '', errores) }}
+  {{ campo('telefono', 'Teléfono', t.telefono if t else '', errores, 'tel') }}
+  <div class="mb-3"><label class="form-label" for="tipo">Tipo</label><select class="form-select" id="tipo" name="tipo">
+    <option value="externo" {{ 'selected' if not t or t.tipo == 'externo' }}>Externo</option><option value="interno" {{ 'selected' if t and t.tipo == 'interno' }}>Interno</option></select></div>
+  {{ campo('proveedor', 'Empresa proveedora', t.proveedor if t else '', errores) }}
+  <button class="btn btn-primary">Guardar</button>
+</div></form>
+{% endblock %}

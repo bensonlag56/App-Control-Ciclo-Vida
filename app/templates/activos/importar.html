@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, csrf %}
+{% block titulo %}Importar activos desde Excel{% endblock %}
+{% block crumb %}<a href="{{ url_for('activos.lista') }}">Activos</a>{% endblock %}
+{% block contenido %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card"><div class="card-body">
+      <ol class="mb-3 ps-3">
+        <li>Descarga la plantilla.</li><li>Llena una fila por activo.</li><li>Sube el archivo y revisa la vista previa.</li><li>Confirma la importación.</li>
+      </ol>
+      <a class="btn btn-light w-100 mb-3" href="{{ url_for('activos.plantilla') }}">{{ icon('download', 16) }} Descargar plantilla</a>
+      <form method="post" enctype="multipart/form-data">{{ csrf() }}
+        <label class="form-label" for="archivo">Archivo .xlsx</label>
+        <input class="form-control mb-2" type="file" id="archivo" name="archivo" accept=".xlsx" required>
+        <button class="btn btn-primary w-100">{{ icon('upload', 16) }} Ver vista previa</button>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-lg-8">
+    {% if vista %}
+    <div class="card mb-3"><div class="card-header"><h2>Filas válidas</h2><span class="badge b-ok">{{ vista.validas|length }}</span></div>
+      <div class="table-wrap"><table class="table table-sm"><thead><tr><th>Código</th><th>Nombre</th><th>Categoría</th><th>Estado</th><th>Ubicación</th></tr></thead><tbody>
+      {% for v in vista.validas %}<tr><td class="mono">{{ v.codigo or '(automático)' }}</td><td>{{ v.nombre }}</td><td>{{ v.categoria }}</td><td>{{ v.estado|etiqueta }}</td><td>{{ v.ubicacion or '' }}</td></tr>
+      {% else %}<tr><td colspan="5" class="text-muted p-3">No hay filas válidas.</td></tr>{% endfor %}</tbody></table></div></div>
+    {% if vista.errores %}
+    <div class="card mb-3"><div class="card-header"><h2>Filas con errores</h2><span class="badge b-danger">{{ vista.errores|length }}</span></div>
+      <div class="table-wrap"><table class="table table-sm"><thead><tr><th>Fila</th><th>Nombre</th><th>Motivo</th></tr></thead><tbody>
+      {% for e in vista.errores %}<tr><td>{{ e.fila }}</td><td>{{ e.nombre }}</td><td>{{ e.motivos|join('; ') }}</td></tr>{% endfor %}</tbody></table></div>
+      <div class="small text-muted p-2 border-top">Estas filas no se guardarán. Corrígelas en el archivo y vuelve a subirlo.</div></div>
+    {% endif %}
+    {% if vista.validas %}
+    <form method="post">{{ csrf() }}<input type="hidden" name="datos" value="{{ vista.firmado }}"><input type="hidden" name="confirmar" value="1">
+      <button class="btn btn-primary">{{ icon('check', 16) }} Importar {{ vista.validas|length }} activo(s)</button></form>
+    {% endif %}
+    {% else %}
+    <div class="aviso info">La vista previa aparecerá aquí. Nada se guarda hasta que confirmes.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

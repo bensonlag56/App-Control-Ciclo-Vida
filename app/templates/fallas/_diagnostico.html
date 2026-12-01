@@ -1,0 +1,4 @@
+<div class="mb-2"><span class="badge b-{{ {'alta': 'ok', 'media': 'warn', 'baja': 'neutral'}[diag.confianza] }}">Confianza {{ diag.confianza }}</span></div>
+<div style="white-space:pre-line">{{ diag.texto }}</div>
+{% if diag.citas %}<div class="small text-muted mt-2 border-top pt-2">Fuente: {{ diag.citas|join('; ') }}</div>{% endif %}
+{% if diag.tecnico %}<div class="aviso mt-2">Te recomendamos consultar a un técnico antes de intervenir el equipo.</div>{% endif %}

@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, campo, csrf %}
+{% block titulo %}{{ 'Editar ' ~ activo.nombre if activo else 'Registrar activo' }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('activos.lista') }}">Activos</a>{% endblock %}
+{% block contenido %}
+<form method="post" enctype="multipart/form-data" novalidate>
+{{ csrf() }}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header"><h2>Datos del activo</h2><span class="small text-muted"><span class="text-danger">*</span> obligatorio</span></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-8">{{ campo('nombre', 'Nombre', datos.nombre, errores, requerido=True) }}</div>
+          <div class="col-md-4">{{ campo('codigo', 'Código', datos.codigo, errores, ayuda='Si lo dejas vacío, se genera solo.') }}</div>
+          <div class="col-md-6">{{ campo('categoria', 'Categoría', datos.categoria, errores, requerido=True, attrs='list="categorias"') }}
+            <datalist id="categorias">{% for c in ['Lavadora industrial', 'Secadora industrial', 'Calandra', 'Vehículo', 'Equipo de frío', 'Balanza', 'Equipo de carga', 'Equipo de cómputo', 'Compresor'] %}<option value="{{ c }}">{% endfor %}</datalist></div>
+          <div class="col-md-6 mb-3"><label class="form-label" for="f-estado">Estado <span class="text-danger">*</span></label>
+            <select class="form-select{% if errores.estado %} is-invalid{% endif %}" id="f-estado" name="estado">
+              {% for e in estados %}<option value="{{ e }}" {{ 'selected' if (datos.estado or 'operativo') == e }}>{{ e|etiqueta }}</option>{% endfor %}</select>
+            {% if errores.estado %}<div class="invalid-feedback">{{ errores.estado }}</div>{% endif %}</div>
+          <div class="col-md-4">{{ campo('marca', 'Marca', datos.marca, errores) }}</div>
+          <div class="col-md-4">{{ campo('modelo', 'Modelo', datos.modelo, errores) }}</div>
+          <div class="col-md-4">{{ campo('numero_serie', 'Número de serie', datos.numero_serie, errores) }}</div>
+          <div class="col-md-6 mb-3"><label class="form-label" for="f-ubicacion">Ubicación</label>
+            <input class="form-control" id="f-ubicacion" name="ubicacion" list="ubicaciones" value="{{ datos.ubicacion or '' }}">
+            <datalist id="ubicaciones">{% for u in ubicaciones %}<option value="{{ u }}">{% endfor %}</datalist></div>
+          <div class="col-md-6 mb-3"><label class="form-label" for="f-resp">Responsable</label>
+            <select class="form-select" id="f-resp" name="responsable_id"><option value="">Sin asignar</option>
+              {% for u in usuarios %}<option value="{{ u.id }}" {{ 'selected' if datos.responsable_id == u.id }}>{{ u.nombre }}</option>{% endfor %}</select></div>
+        </div>
+      </div></div>
+    <div class="card mb-3"><div class="card-header"><h2>Compra y uso</h2></div>
+      <div class="card-body"><div class="row">
+        <div class="col-md-4">{{ campo('fecha_compra', 'Fecha de compra', datos.fecha_compra, errores, 'date') }}</div>
+        <div class="col-md-4">{{ campo('costo_compra', 'Costo de compra (S/)', datos.costo_compra, errores, 'number', attrs='step="0.01" min="0"') }}</div>
+        <div class="col-md-4">{{ campo('proveedor', 'Proveedor', datos.proveedor, errores) }}</div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="f-unidad">Unidad de uso</label>
+          <select class="form-select" id="f-unidad" name="unidad_uso">{% for u in unidades %}<option value="{{ u }}" {{ 'selected' if (datos.unidad_uso or 'meses') == u }}>{{ u }}</option>{% endfor %}</select>
+          <div class="form-text">En qué se mide el uso y la vida útil.</div></div>
+        <div class="col-md-4">{{ campo('vida_util_total', 'Vida útil total esperada', datos.vida_util_total, errores, 'number', ayuda='Según el manual del fabricante (RN08), en la unidad de uso.', attrs='step="0.01" min="0"') }}</div>
+        <div class="col-md-4">{{ campo('costo_hora_parada', 'Pérdida por hora detenido (S/)', datos.costo_hora_parada, errores, 'number', ayuda='Para estimar pérdidas en el panel.', attrs='step="0.01" min="0"') }}</div>
+      </div>
+      <div class="mb-0"><label class="form-label" for="f-notas">Notas</label><textarea class="form-control" id="f-notas" name="notas" rows="2">{{ datos.notas or '' }}</textarea></div>
+      </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header"><h2>Fotografías</h2><span class="small text-muted">hasta 3</span></div>
+      <div class="card-body">
+        <label class="btn btn-light w-100 mb-2">{{ icon('camera', 16) }} Tomar foto o subir imagen
+          <input type="file" name="fotos" accept="image/*" capture="environment" multiple hidden id="fotos"></label>
+        <div class="fotos" id="previa"></div>
+        {% if activo %}<p class="small text-muted mt-2 mb-0">Las fotos actuales se gestionan en la pestaña Documentos de la ficha.</p>{% endif %}
+      </div></div>
+    <div class="card mb-3"><div class="card-header"><h2>Criticidad</h2><span class="badge b-primary" id="crit-prev">—</span></div>
+      <div class="card-body">
+        <p class="small text-muted">Califica de 1 (bajo) a 5 (alto). Los pesos se cambian en Configuración.</p>
+        {% for c in criterios %}
+        <div class="mb-2"><label class="form-label small d-flex" for="c-{{ c.id }}">{{ c.nombre }}<span class="ms-auto text-muted">peso {{ c.peso|int }} %</span></label>
+          <select class="form-select form-select-sm" id="c-{{ c.id }}" name="criterio_{{ c.id }}" data-peso="{{ c.peso }}">
+            {% for n in range(1, 6) %}<option {{ 'selected' if (datos.criterios or {}).get(c.id, 3)|int == n }}>{{ n }}</option>{% endfor %}</select></div>
+        {% endfor %}
+      </div></div>
+    <button class="btn btn-primary w-100">{{ 'Guardar cambios' if activo else 'Registrar activo' }}</button>
+  </div>
+</div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const sel = [...document.querySelectorAll('[data-peso]')];
+  const out = document.getElementById('crit-prev');
+  const calc = () => {
+    const tot = sel.reduce((s, x) => s + Number(x.dataset.peso), 0) || 1;
+    const v = sel.reduce((s, x) => s + Number(x.dataset.peso) * Number(x.value), 0) / tot;
+    const n = v >= 3.8 ? 'alta' : v >= 2.6 ? 'media' : 'baja';
+    out.textContent = n.charAt(0).toUpperCase() + n.slice(1) + ' · ' + v.toFixed(2);
+    out.className = 'badge b-' + n;
+  };
+  sel.forEach(s => s.addEventListener('change', calc)); calc();
+  const inp = document.getElementById('fotos'), prev = document.getElementById('previa');
+  inp.addEventListener('change', () => {
+    prev.innerHTML = '';
+    [...inp.files].slice(0, 3).forEach(f => {
+      const fig = document.createElement('figure'); const img = document.createElement('img');
+      img.src = URL.createObjectURL(f); img.alt = ''; fig.appendChild(img); prev.appendChild(fig);
+    });
+  });
+})();
+</script>
+{% endblock %}

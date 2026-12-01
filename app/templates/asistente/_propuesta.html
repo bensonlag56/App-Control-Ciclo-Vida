@@ -1,0 +1,25 @@
+{% set puede_p = puede if puede is defined else True %}
+<div class="propuesta" data-propuesta="{{ p.id }}">
+  <div class="small text-uppercase fw-semibold" style="color:var(--primary);letter-spacing:.05em">Propuesta del agente de {{ {'mantenimiento': 'mantenimiento', 'registro': 'registro', 'diagnostico': 'diagnóstico'}.get(p.agente, p.agente) }}</div>
+  <div class="tit">{{ p.titulo }}</div>
+  {% if p.detalle %}<div class="small mt-1">{{ p.detalle }}</div>{% endif %}
+  {% if mensaje is defined and mensaje %}<div class="small mt-2 fw-semibold">{{ mensaje }}</div>{% endif %}
+  {% if p.estado == 'pendiente' and puede_p %}
+  <div class="d-flex gap-2 mt-2 flex-wrap">
+    <form method="post" action="{{ url_for('asistente.decidir', pid=p.id, accion='aprobar') }}" data-decidir>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-primary">{{ 'Confirmar y enviar' if p.tipo == 'reportar_falla' else ('Confirmar registro' if p.tipo == 'crear_activo' else 'Aprobar') }}</button>
+    </form>
+    <form method="post" action="{{ url_for('asistente.decidir', pid=p.id, accion='rechazar') }}" data-decidir>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-light">{{ 'Descartar' if p.tipo in ('reportar_falla', 'crear_activo') else 'Rechazar' }}</button>
+    </form>
+  </div>
+  {% elif p.estado == 'pendiente' %}
+  <div class="small text-muted mt-1">Pendiente de aprobación del propietario.</div>
+  {% else %}
+  <div class="small mt-1">{{ p.estado|etiqueta }}{% if p.resultado %} ·
+    {% set destino = {'activo': '/activos/', 'falla': '/fallas/', 'orden': '/mantenimiento/ordenes/'} %}
+    {% set partes = p.resultado.split(':') %}<a href="{{ destino.get(partes[0], '#') }}{{ partes[1] }}">ver resultado</a>{% endif %}</div>
+  {% endif %}
+</div>

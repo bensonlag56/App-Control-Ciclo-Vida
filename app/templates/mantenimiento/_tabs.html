@@ -1,0 +1,5 @@
+<nav class="tabs-ficha">
+  <a href="{{ url_for('mantenimiento.ordenes') }}" class="{{ 'on' if request.endpoint == 'mantenimiento.ordenes' }}">Órdenes de trabajo</a>
+  <a href="{{ url_for('mantenimiento.calendario') }}" class="{{ 'on' if request.endpoint == 'mantenimiento.calendario' }}">Calendario</a>
+  <a href="{{ url_for('mantenimiento.planes') }}" class="{{ 'on' if request.endpoint == 'mantenimiento.planes' }}">Planes preventivos</a>
+</nav>

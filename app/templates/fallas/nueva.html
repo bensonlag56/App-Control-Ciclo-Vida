@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, csrf %}
+{% block titulo %}Reportar falla{% endblock %}
+{% block crumb %}Toma menos de un minuto{% endblock %}
+{% block acciones %}<a class="btn btn-light" href="{{ url_for('asistente.chat') }}">{{ icon('chat', 16) }} Contárselo al asistente</a>{% endblock %}
+{% block contenido %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form class="card" method="post" enctype="multipart/form-data" data-offline="falla" novalidate>
+      {{ csrf() }}<input type="hidden" name="client_uuid" value="">
+      <div class="card-body">
+        <div class="mb-3">
+          <label class="form-label" for="activo_id">Equipo afectado <span class="text-danger">*</span></label>
+          <div class="input-group">
+            <select class="form-select{% if errores.activo_id %} is-invalid{% endif %}" id="activo_id" name="activo_id" required>
+              <option value="">Elige el equipo…</option>
+              {% for a in activos %}<option value="{{ a.id }}" {{ 'selected' if datos.activo_id|string == a.id|string }}>{{ a.nombre }} ({{ a.codigo }})</option>{% endfor %}
+            </select>
+            <button type="button" class="btn btn-light" id="btn-qr" title="Escanear QR">{{ icon('qr', 18) }}</button>
+          </div>
+          {% if errores.activo_id %}<div class="invalid-feedback">{{ errores.activo_id }}</div>{% endif %}
+          <div id="qr-video" class="mt-2" hidden></div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="inicio_estimado">¿Desde qué hora aproximada ocurre? <span class="text-danger">*</span></label>
+          <input class="form-control{% if errores.inicio_estimado %} is-invalid{% endif %}" type="datetime-local" id="inicio_estimado" name="inicio_estimado" value="{{ datos.inicio_estimado }}" required>
+          {% if errores.inicio_estimado %}<div class="invalid-feedback">{{ errores.inicio_estimado }}</div>{% endif %}
+          <div class="form-text">La hora de detección (ahora) y tu nombre se registran solos.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="sintomas">¿Qué notaste? <span class="text-danger">*</span></label>
+          <textarea class="form-control{% if errores.sintomas %} is-invalid{% endif %}" id="sintomas" name="sintomas" rows="3" required placeholder="Por ejemplo: hace un ruido metálico al girar">{{ datos.sintomas or '' }}</textarea>
+          {% if errores.sintomas %}<div class="invalid-feedback">{{ errores.sintomas }}</div>{% endif %}
+        </div>
+        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="equipo_detenido" name="equipo_detenido" value="1" {{ 'checked' if datos.equipo_detenido }}>
+          <label class="form-check-label" for="equipo_detenido">El equipo quedó detenido</label></div>
+        <div class="mb-3"><label class="btn btn-light">{{ icon('camera', 16) }} Adjuntar fotos o videos
+          <input type="file" name="evidencias" accept="image/*,video/*" capture="environment" multiple hidden></label></div>
+        <button class="btn btn-danger btn-lg w-100">Enviar reporte</button>
+      </div>
+    </form>
+  </div>
+  <div class="col-lg-5">
+    <div class="aviso info">Al enviar, el sistema asigna la prioridad (alta, media o baja) según la criticidad del equipo y si quedó detenido,
+      calcula el tiempo de detección, crea la orden de trabajo correctiva y avisa a todos los usuarios.</div>
+    <div class="aviso mt-3">Sin conexión, el reporte se guarda en el celular y se envía solo al volver la conexión.</div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/html5-qrcode.min.js') }}"></script>
+<script>
+document.getElementById('btn-qr').addEventListener('click', async () => {
+  const caja = document.getElementById('qr-video');
+  if (!caja.hidden) { await Lector.detener(); caja.hidden = true; return; }
+  caja.hidden = false;
+  Lector.iniciar('qr-video', async texto => {
+    const r = await fetch('{{ url_for("activos.buscar_codigo") }}?codigo=' + encodeURIComponent(texto));
+    const d = await r.json();
+    if (d.ok) { document.getElementById('activo_id').value = d.id; await Lector.detener(); caja.hidden = true; }
+    else App.aviso(d.mensaje, 'danger');
+  });
+});
+</script>
+{% endblock %}

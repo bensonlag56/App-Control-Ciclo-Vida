@@ -1,0 +1,9 @@
+{% extends 'base_publico.html' %}
+{% block titulo %}Aviso de privacidad{% endblock %}
+{% block contenido %}
+<div class="container py-5" style="max-width:780px">
+  <h1 class="fs-3 mb-3">Aviso de privacidad</h1>
+  {% include 'auth/_aviso_texto.html' %}
+  <p class="mt-4"><a href="{{ url_for('auth.login') }}">Ir a iniciar sesión</a></p>
+</div>
+{% endblock %}

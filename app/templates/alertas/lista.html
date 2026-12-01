@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, prioridad, csrf %}
+{% block titulo %}Centro de alertas{% endblock %}
+{% block crumb %}Fallas, posibles fallas, mantenimientos, vencimientos, stock e inventario{% endblock %}
+{% block acciones %}<form method="post" action="{{ url_for('alertas.leer_todas') }}">{{ csrf() }}<button class="btn btn-light">Marcar todas como leídas</button></form>{% endblock %}
+{% block contenido %}
+<form class="d-flex gap-2 mb-3 flex-wrap" method="get">
+  <select class="form-select w-auto" name="estado" onchange="this.form.submit()" aria-label="Estado">{% for v, t in [('abiertas', 'Abiertas'), ('escaladas', 'Escaladas'), ('atendidas', 'Atendidas'), ('todas', 'Todas')] %}<option value="{{ v }}" {{ 'selected' if estado == v }}>{{ t }}</option>{% endfor %}</select>
+  <select class="form-select w-auto" name="tipo" onchange="this.form.submit()" aria-label="Tipo"><option value="">Todos los tipos</option>{% for t in ['falla', 'posible_falla', 'mantenimiento', 'vencimiento', 'stock', 'inventario'] %}<option value="{{ t }}" {{ 'selected' if args.tipo == t }}>{{ t|etiqueta }}</option>{% endfor %}</select>
+  <select class="form-select w-auto" name="prioridad" onchange="this.form.submit()" aria-label="Prioridad"><option value="">Todas las prioridades</option>{% for p in ['alta', 'media', 'baja'] %}<option value="{{ p }}" {{ 'selected' if args.prioridad == p }}>{{ p|etiqueta('prioridad') }}</option>{% endfor %}</select>
+</form>
+<div class="card"><div class="list-group list-group-flush">
+  {% for a in alertas %}{% set nueva = current_user.id not in (a.leida_por or []) %}
+  <div class="list-group-item d-flex gap-3 align-items-start flex-wrap {{ 'fw-semibold' if nueva and not a.atendida }}">
+    {{ prioridad(a.prioridad) }}
+    <div class="flex-grow-1" style="min-width:240px">
+      <div>{{ a.titulo }} <span class="badge b-line">{{ a.tipo|etiqueta }}</span>
+        {% if nueva and not a.atendida %}<span class="badge b-info">Nueva</span>{% endif %}{% if a.escalada and not a.atendida %}<span class="badge b-danger">Escalada al propietario</span>{% endif %}
+        {% if a.atendida %}<span class="badge b-ok">Atendida</span>{% endif %}</div>
+      <div class="small fw-normal text-muted">{{ a.detalle }}</div>
+      {% if lecturas.get(a.id) %}{% set l = lecturas[a.id] %}<div class="small fw-normal">Lectura que la originó: {{ l.fecha|fecha_hora }}{% if l.valor_uso(l.activo.unidad_uso) is not none %} · {{ l.valor_uso(l.activo.unidad_uso)|numero(1) }} {{ l.activo.unidad_uso }}{% endif %}{% if l.consumo_energia %} · {{ l.consumo_energia|numero(1) }} kWh{% endif %}</div>{% endif %}
+      <div class="small fw-normal text-muted">{{ a.creada_en|fecha_hora }}</div>
+    </div>
+    <div class="d-flex gap-1">
+      <a class="btn btn-sm btn-light" href="{{ url_for('alertas.ver', aid=a.id) }}">Ver</a>
+      {% if nueva %}<form method="post" action="{{ url_for('alertas.leida', aid=a.id) }}">{{ csrf() }}<button class="btn btn-sm btn-light">Marcar leída</button></form>{% endif %}
+      {% if not a.atendida %}<form method="post" action="{{ url_for('alertas.atendida', aid=a.id) }}">{{ csrf() }}<button class="btn btn-sm btn-primary">Atendida</button></form>{% endif %}
+    </div>
+  </div>
+  {% else %}<div class="p-3 text-muted">No hay alertas con esos filtros.</div>{% endfor %}
+</div></div>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, criticidad, estado_activo, prioridad, estado, csrf, vida as vida_m %}
+{% block titulo %}{{ a.nombre }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('activos.lista') }}">Activos</a> / <span class="mono">{{ a.codigo }}</span>{% endblock %}
+{% block acciones %}
+<a class="btn btn-light" href="{{ url_for('lecturas.registrar', aid=a.id) }}">{{ icon('activity', 16) }} Registrar lectura</a>
+<a class="btn btn-danger" href="{{ url_for('fallas.nueva', activo_id=a.id) }}">{{ icon('alert', 16) }} Reportar falla</a>
+{% if current_user.es_propietario %}<a class="btn btn-primary" href="{{ url_for('activos.editar', aid=a.id) }}">{{ icon('edit', 16) }} Editar</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<div class="card mb-3"><div class="card-body d-flex gap-3 flex-wrap align-items-center">
+  {% if fotos %}<img src="{{ url_for('activos.foto', did=(a.foto_principal or fotos[0]).id) }}" alt="Foto de {{ a.nombre }}" style="width:120px;height:96px;object-fit:cover;border-radius:6px;border:1px solid var(--line)">
+  {% else %}<span class="thumb" style="width:120px;height:96px">{{ icon('camera', 28) }}</span>{% endif %}
+  <div class="flex-grow-1">
+    <div class="d-flex gap-2 flex-wrap mb-1">{{ estado_activo(a.estado) }} {{ criticidad(nivel, a.criticidad) }}
+      {% for m in riesgo %}<span class="badge b-danger">{{ m }}</span>{% endfor %}</div>
+    <div class="text-muted small">{{ a.categoria }} · {{ a.marca or 'Sin marca' }} {{ a.modelo or '' }} · {{ a.ubicacion or 'Sin ubicación' }}</div>
+  </div>
+  <div class="text-center">
+    <img src="{{ url_for('activos.qr_png', aid=a.id) }}" alt="Código QR del activo" width="88" height="88">
+    <div class="small mono">{{ a.codigo }}</div>
+  </div>
+</div></div>
+
+{% set tabs = [('resumen', 'Resumen'), ('documentos', 'Documentos'), ('lecturas', 'Lecturas'), ('fallas', 'Fallas'), ('mantenimiento', 'Mantenimiento')] + ([('costos', 'Costos')] if current_user.es_propietario else []) + [('historial', 'Historial')] %}
+<nav class="tabs-ficha">{% for k, t in tabs %}<a href="{{ url_for('activos.ficha', aid=a.id, tab=k) }}" class="{{ 'on' if tab == k }}">{{ t }}</a>{% endfor %}</nav>
+
+{% if tab == 'resumen' %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-header"><h2>Datos técnicos</h2></div><div class="card-body">
+      <dl class="dl">
+        <dt>Código</dt><dd class="mono">{{ a.codigo }}</dd><dt>Categoría</dt><dd>{{ a.categoria }}</dd>
+        <dt>Marca y modelo</dt><dd>{{ a.marca or '—' }} {{ a.modelo or '' }}</dd><dt>Número de serie</dt><dd>{{ a.numero_serie or '—' }}</dd>
+        <dt>Fecha de compra</dt><dd>{{ a.fecha_compra|fecha }}</dd>
+        {% if current_user.es_propietario %}<dt>Costo de compra</dt><dd>{{ a.costo_compra|soles }}</dd><dt>Proveedor</dt><dd>{{ a.proveedor or '—' }}</dd>{% endif %}
+        <dt>Vida útil total</dt><dd>{{ a.vida_util_total|numero }} {{ a.unidad_uso }}</dd>
+        {% if vida and not vida.falta_ritmo %}<dt>Uso restante estimado</dt><dd>aprox. {{ vida.min }}–{{ vida.max }} meses</dd>{% endif %}<dt>Responsable</dt><dd>{{ a.responsable.nombre if a.responsable else '—' }}</dd>
+      </dl>
+    </div></div>
+    <div class="card"><div class="card-header"><h2>Criticidad</h2>{{ criticidad(nivel, a.criticidad) }}</div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Criterio</th><th class="text-end">Peso</th><th class="text-end">Puntaje (1–5)</th><th class="text-end">Aporte</th></tr></thead>
+        <tbody>{% for c in crit.detalle %}<tr><td>{{ c.nombre }}</td><td class="text-end">{{ c.peso|int }} %</td><td class="text-end">{{ c.puntaje }}</td><td class="text-end">{{ '%.2f'|format(c.aporte) }}</td></tr>{% endfor %}
+        <tr class="fw-semibold"><td colspan="3">Total (alta desde 3.8, media desde 2.6)</td><td class="text-end">{{ '%.2f'|format(crit.puntaje) }}</td></tr></tbody></table></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card"><div class="card-header"><h2>Documentos</h2></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Documento</th><th>Tipo</th><th>Tamaño</th><th>Cargado</th><th>Asistente</th><th></th></tr></thead><tbody>
+      {% for d in documentos %}<tr><td>{{ d.nombre }}{% if d.falla_id %} <span class="small text-muted">(evidencia de falla)</span>{% elif d.orden_id %} <span class="small text-muted">(evidencia de orden)</span>{% endif %}</td>
+        <td>{{ d.tipo|etiqueta }}</td><td>{{ ((d.tamano or 0) / 1024)|round(0)|int }} KB</td><td>{{ d.subido_en|fecha }}</td>
+        <td>{% if d.para_asistente %}<span class="badge b-ok">Disponible</span>{% else %}—{% endif %}</td>
+        <td class="text-end text-nowrap"><a class="btn btn-sm btn-light" href="{{ url_for('activos.ver_documento', did=d.id) }}" target="_blank">Ver</a>
+          <a class="btn btn-sm btn-light" href="{{ url_for('activos.ver_documento', did=d.id, descargar=1) }}">{{ icon('download', 14) }}</a>
+          {% if current_user.es_propietario %}<form class="d-inline" method="post" action="{{ url_for('activos.eliminar_documento', did=d.id) }}" onsubmit="return confirm('¿Eliminar el documento?')">{{ csrf() }}<button class="btn btn-sm btn-light">{{ icon('trash', 14) }}</button></form>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="6" class="text-muted p-3">Sin documentos.</td></tr>{% endfor %}</tbody></table></div></div>
+  </div>
+  {% if current_user.es_propietario %}
+  <div class="col-lg-4"><div class="card"><div class="card-header"><h2>Cargar documento</h2></div><div class="card-body">
+    <form method="post" action="{{ url_for('activos.subir_documento', aid=a.id) }}" enctype="multipart/form-data">{{ csrf() }}
+      <div class="mb-2"><label class="form-label" for="tipo">Tipo</label><select class="form-select" id="tipo" name="tipo">{% for t in tipos %}<option value="{{ t }}">{{ t|etiqueta }}</option>{% endfor %}</select></div>
+      <div class="mb-2"><label class="form-label" for="archivo">Archivo</label><input class="form-control" type="file" id="archivo" name="archivo" required></div>
+      <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="para_asistente" name="para_asistente" value="1" checked>
+        <label class="form-check-label" for="para_asistente">Que el asistente pueda consultarlo (manuales y fichas en PDF o TXT)</label></div>
+      <button class="btn btn-primary w-100">{{ icon('upload', 16) }} Cargar</button>
+    </form>
+    <p class="small text-muted mt-2 mb-0">Los manuales se dividen en fragmentos y se indexan para el RAG del agente de diagnóstico.</p>
+  </div></div></div>
+  {% endif %}
+</div>
+
+{% elif tab == 'lecturas' %}
+<div class="card mb-3"><div class="card-header"><h2>Uso acumulado ({{ a.unidad_uso }})</h2></div><div class="card-body" style="height:260px"><canvas id="g-lecturas"></canvas></div></div>
+<div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>Fecha</th><th class="text-end">Valor ({{ a.unidad_uso }})</th><th class="text-end">Consumo (kWh)</th><th>Observación</th><th>Registró</th><th></th></tr></thead><tbody>
+  {% for l in lecturas %}<tr><td>{{ l.fecha|fecha_hora }}</td><td class="text-end">{{ l.valor_uso(a.unidad_uso)|numero(1) }}</td><td class="text-end">{{ l.consumo_energia|numero(1) }}</td>
+    <td>{{ l.observacion or '' }}</td><td>{{ l.usuario.nombre }}</td><td>{% if l.id in anomalas %}<span class="badge b-warn">Fuera de lo normal</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="text-muted p-3">Sin lecturas.</td></tr>{% endfor %}</tbody></table></div></div>
+
+{% elif tab == 'fallas' %}
+<div class="card"><div class="table-wrap"><table class="table table-hover"><thead><tr><th>Detección</th><th>Síntoma</th><th>Prioridad</th><th>T. detección</th><th>Estado</th></tr></thead><tbody>
+  {% for f in fallas %}<tr><td><a href="{{ url_for('fallas.detalle', fid=f.id) }}">{{ f.detectada_en|fecha_hora }}</a></td><td>{{ f.sintomas }}</td><td>{{ prioridad(f.prioridad) }}</td><td>{{ f.tiempo_deteccion_h|horas }}</td><td>{{ estado(f.estado) }}</td></tr>
+  {% else %}<tr><td colspan="5" class="text-muted p-3">Sin fallas registradas.</td></tr>{% endfor %}</tbody></table></div></div>
+
+{% elif tab == 'mantenimiento' %}
+<div class="card"><div class="card-header"><h2>Órdenes de trabajo</h2>{% if current_user.es_propietario %}<a class="btn btn-sm btn-primary" href="{{ url_for('mantenimiento.orden_nueva', activo_id=a.id) }}">Nueva orden</a>{% endif %}</div>
+  <div class="table-wrap"><table class="table table-hover"><thead><tr><th>Código</th><th>Tipo</th><th>Programada</th><th>Cierre</th><th>Trabajo</th><th>Estado</th></tr></thead><tbody>
+  {% for o in ordenes %}<tr><td><a class="mono" href="{{ url_for('mantenimiento.orden', oid=o.id) }}">{{ o.codigo }}</a></td><td>{{ o.tipo|etiqueta }}</td><td>{{ o.fecha_programada|fecha }}</td><td>{{ o.fecha_cierre|fecha }}</td><td>{{ o.trabajo_realizado or o.descripcion or '' }}</td><td>{{ estado(o.estado) }}</td></tr>
+  {% else %}<tr><td colspan="6" class="text-muted p-3">Sin órdenes.</td></tr>{% endfor %}</tbody></table></div></div>
+
+{% elif tab == 'costos' %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="row g-2 mb-3">{% for k, t in [('compra', 'Compra'), ('mantenimiento', 'Mantenimiento'), ('reparacion', 'Reparaciones'), ('repuestos', 'Repuestos')] %}
+      <div class="col-6 col-md-3"><div class="card kpi primary"><div class="lbl">{{ t }}</div><div class="val fs-5">{{ totales[k]|soles }}</div></div></div>{% endfor %}</div>
+    <div class="card"><div class="card-header"><h2>Gastos</h2><span class="small">Total {{ totales.total|soles }}</span></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th class="text-end">Monto</th></tr></thead><tbody>
+      {% for c in costos %}<tr><td>{{ c.fecha|fecha }}</td><td>{{ c.tipo|etiqueta }}</td><td>{{ c.detalle }}</td><td class="text-end">{{ c.monto|soles }}</td></tr>
+      {% else %}<tr><td colspan="4" class="text-muted p-3">Sin gastos.</td></tr>{% endfor %}</tbody></table></div>
+      <div class="small text-muted p-2 border-top">Los gastos de mantenimiento y repuestos se registran al cerrar las órdenes de trabajo.</div></div>
+  </div>
+  <div class="col-lg-5"><div class="card"><div class="card-header"><h2>¿Reparar o reemplazar?</h2></div><div class="card-body">
+    <form method="get" class="row g-2">
+      <input type="hidden" name="tab" value="costos">
+      <div class="col-12"><label class="form-label small" for="rep">Costo estimado de la reparación (S/)</label><input class="form-control" type="number" step="0.01" min="0" id="rep" name="reparacion" value="{{ request.args.reparacion or '' }}" required></div>
+      <div class="col-6"><label class="form-label small" for="ree">Equipo nuevo (S/)</label><input class="form-control" type="number" step="0.01" min="0" id="ree" name="reemplazo" value="{{ request.args.reemplazo or '' }}" required></div>
+      <div class="col-6"><label class="form-label small" for="mig">Migrar información (S/)</label><input class="form-control" type="number" step="0.01" min="0" id="mig" name="migracion" value="{{ request.args.migracion or 0 }}"></div>
+      <div class="col-12"><button class="btn btn-primary w-100">Calcular</button></div>
+    </form>
+    <p class="small text-muted mt-2">Gastado en los últimos 12 meses: {{ gastado12|soles }}.</p>
+    {% if recomendacion %}
+      <div class="aviso {{ 'danger' if recomendacion.recomendacion == 'reemplazar' else 'ok' }} mt-2"><strong>Conviene {{ recomendacion.recomendacion }}.</strong> {{ recomendacion.explicacion }}</div>
+      <form method="post" action="{{ url_for('activos.registrar_decision', aid=a.id) }}" class="mt-2 row g-2">{{ csrf() }}
+        <div class="col-12"><input class="form-control" name="nota" placeholder="Nota (opcional)"></div>
+        <div class="col-4"><button class="btn btn-light w-100" name="decision" value="reparar">Reparar</button></div>
+        <div class="col-4"><button class="btn btn-light w-100" name="decision" value="reemplazar">Reemplazar</button></div>
+        <div class="col-4"><button class="btn btn-light w-100" name="decision" value="baja">Dar de baja</button></div>
+      </form>
+    {% endif %}
+  </div></div></div>
+</div>
+
+{% elif tab == 'historial' %}
+<div class="card"><div class="card-header"><h2>Historial de cambios</h2><span class="small text-muted">Solo lectura</span></div>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Fecha</th><th>Usuario</th><th>Campo</th><th>Valor anterior</th><th>Valor nuevo</th></tr></thead><tbody>
+  {% for h in historial %}<tr><td class="text-nowrap">{{ h.fecha|fecha_hora }}</td><td>{{ h.usuario.nombre }}</td><td>{{ h.campo }}</td><td>{{ h.valor_anterior or '—' }}</td><td>{{ h.valor_nuevo or '—' }}</td></tr>
+  {% else %}<tr><td colspan="5" class="text-muted p-3">Sin cambios registrados.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if tab == 'lecturas' %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script>
+const serie = {{ serie|tojson }};
+grafico('g-lecturas', 'line', serie.map(x => x.f), [{ label: 'Uso acumulado', data: serie.map(x => x.v) }]);
+</script>
+{% endif %}
+{% endblock %}

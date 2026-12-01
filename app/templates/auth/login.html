@@ -1,0 +1,38 @@
+{% extends 'base_publico.html' %}
+{% from '_macros.html' import icon %}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block contenido %}
+<div class="auth-wrap">
+  <div class="auth-side">
+    <a class="d-flex align-items-center gap-2 text-white text-decoration-none fw-semibold" href="/">
+      <span class="brand-mark">{{ icon('box', 20) }}</span> Control de activos
+    </a>
+    <div class="my-4">
+      <h1 class="fs-2 mb-3">Bienvenido</h1>
+      <p class="fs-6" style="color:#D2DAE0;max-width:440px">Reporta fallas, programa mantenimientos y consulta el estado de tus equipos desde un solo lugar.</p>
+    </div>
+    <p class="small mb-0" style="color:#93A1AE">Trujillo 2026</p>
+  </div>
+  <div class="auth-form">
+    <div class="card">
+      <div class="card-body p-4">
+        <h2 class="fs-4 mb-3">Iniciar sesión</h2>
+        {% if error %}<div class="aviso danger mb-3" role="alert">{{ error }}</div>{% endif %}
+        {% with mensajes = get_flashed_messages(with_categories=true) %}{% for c, m in mensajes %}<div class="aviso info mb-3">{{ m }}</div>{% endfor %}{% endwith %}
+        <form method="post" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3"><label class="form-label" for="usuario">Usuario</label>
+            <input class="form-control" id="usuario" name="usuario" autocomplete="username" required autofocus value="{{ request.form.usuario }}"></div>
+          <div class="mb-3"><label class="form-label" for="contrasena">Contraseña</label>
+            <input class="form-control" id="contrasena" type="password" name="contrasena" autocomplete="current-password" required></div>
+          <button class="btn btn-primary w-100">Ingresar</button>
+        </form>
+        <div class="d-flex justify-content-between mt-3 small">
+          <a href="/">Volver al inicio</a>
+          <a href="{{ url_for('auth.registro') }}">Registrar mi empresa</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

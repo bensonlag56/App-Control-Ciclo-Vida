@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import campo, csrf %}
+{% block titulo %}Nueva orden de trabajo{% endblock %}
+{% block crumb %}<a href="{{ url_for('mantenimiento.ordenes') }}">Mantenimiento</a>{% endblock %}
+{% block contenido %}
+<form class="card" method="post" style="max-width:720px" novalidate>{{ csrf() }}<div class="card-body">
+  <div class="row">
+    <div class="col-md-8 mb-3"><label class="form-label" for="activo_id">Equipo <span class="text-danger">*</span></label>
+      <select class="form-select{% if errores.activo_id %} is-invalid{% endif %}" id="activo_id" name="activo_id"><option value="">Elige…</option>{% for a in activos %}
+        <option value="{{ a.id }}" {{ 'selected' if datos.activo_id|string == a.id|string }}>{{ a.nombre }}</option>{% endfor %}</select>
+      {% if errores.activo_id %}<div class="invalid-feedback">{{ errores.activo_id }}</div>{% endif %}</div>
+    <div class="col-md-4 mb-3"><label class="form-label" for="tipo">Tipo</label><select class="form-select" id="tipo" name="tipo">
+      <option value="preventiva" {{ 'selected' if datos.tipo == 'preventiva' }}>Preventiva</option><option value="correctiva" {{ 'selected' if datos.tipo == 'correctiva' }}>Correctiva</option></select></div>
+  </div>
+  {{ campo('descripcion', 'Descripción del trabajo', datos.descripcion, errores) }}
+  {{ campo('fecha_programada', 'Fecha programada', datos.fecha_programada, errores, 'date', requerido=True) }}
+  <div class="row">
+    <div class="col-md-6 mb-3"><label class="form-label" for="tecnico_id">Técnico o proveedor</label><select class="form-select" id="tecnico_id" name="tecnico_id">
+      <option value="">Sin asignar</option>{% for t in tecnicos %}<option value="{{ t.id }}">{{ t.nombre }} ({{ t.especialidad or t.tipo }})</option>{% endfor %}</select></div>
+    <div class="col-md-6 mb-3"><label class="form-label" for="usuario_asignado">Trabajador responsable</label><select class="form-select" id="usuario_asignado" name="usuario_asignado">
+      <option value="">Sin asignar</option>{% for u in usuarios %}<option value="{{ u.id }}">{{ u.nombre }}</option>{% endfor %}</select>
+      <div class="form-text">Podrá ver y cerrar la orden desde su cuenta.</div></div>
+  </div>
+  <button class="btn btn-primary">Crear orden</button>
+</div></form>
+{% endblock %}

@@ -1,0 +1,3 @@
+{"name": "Control de activos", "short_name": "Activos", "start_url": "/inicio", "display": "standalone",
+ "background_color": "#E9ECE8", "theme_color": "#15202A",
+ "icons": [{"src": "/static/img/icono.svg", "sizes": "any", "type": "image/svg+xml"}]}

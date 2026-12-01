@@ -1,0 +1,9 @@
+<form class="card mb-3" method="get"><div class="card-body row g-2 align-items-end">
+  <div class="col-md-3"><label class="form-label small" for="periodo">Periodo</label><select class="form-select" id="periodo" name="periodo" onchange="this.form.submit()">
+    {% for v, t in [('mes', 'Este mes'), ('3m', 'Últimos 3 meses'), ('6m', 'Últimos 6 meses'), ('12m', 'Últimos 12 meses'), ('personalizado', 'Personalizado')] %}<option value="{{ v }}" {{ 'selected' if periodo == v }}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><label class="form-label small" for="desde">Desde</label><input class="form-control" type="date" id="desde" name="desde" value="{{ request.args.desde or '' }}"></div>
+  <div class="col-6 col-md-2"><label class="form-label small" for="hasta">Hasta</label><input class="form-control" type="date" id="hasta" name="hasta" value="{{ request.args.hasta or '' }}"></div>
+  <div class="col-md-3"><label class="form-label small" for="activo_id">Activo</label><select class="form-select" id="activo_id" name="activo_id" onchange="this.form.submit()">
+    <option value="">Todos los activos</option>{% for a in activos %}<option value="{{ a.id }}" {{ 'selected' if activo_id == a.id }}>{{ a.nombre }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><button class="btn btn-light w-100">Aplicar</button></div>
+</div></form>

@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon %}
+{% block titulo %}Asistente{% endblock %}
+{% block crumb %}Responde con los datos de tus equipos y sus manuales{% endblock %}
+{% block acciones %}
+<form method="post" action="{{ url_for('asistente.reiniciar') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-light btn-sm">Nueva conversación</button></form>
+{% endblock %}
+{% block contenido %}
+{% if not ia_disponible %}
+<div class="aviso info mb-3">La IA no está configurada (falta GEMINI_API_KEY). El asistente responde con sus agentes deterministas y busca en los
+  manuales por palabras; los registros y cálculos funcionan igual.</div>
+{% endif %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="chat" id="chat" aria-live="polite">
+        <div class="msg bot"><p>Hola, {{ current_user.nombre.split()[0] }}. Pregúntame por el estado de un equipo, sus mantenimientos, sus fallas
+          o lo que dice su manual. También puedes contarme una falla y preparo el reporte para que lo confirmes.</p>
+          <div class="bloques"><div class="chips">{% for s in sugerencias %}<button type="button" class="chip" data-preguntar="{{ s }}">{{ s }}</button>{% endfor %}</div></div>
+        </div>
+      </div>
+      <form class="chat-form" id="chat-form" autocomplete="off">
+        <button type="button" class="btn btn-light mic" id="mic" title="Dictar por voz" aria-label="Dictar por voz">{{ icon('mic') }}</button>
+        <input class="form-control" id="mensaje" maxlength="1000" placeholder="Escribe tu pregunta…" aria-label="Mensaje">
+        <button class="btn btn-primary" aria-label="Enviar">{{ icon('send') }}</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header"><h2>Prueba preguntar</h2></div>
+      <div class="card-body chips flex-column align-items-start">
+        {% for s in ['¿Qué equipo tiene más riesgo de fallar?', '¿Qué mantenimientos vienen?', '¿Qué dice el manual sobre el filtro de pelusa?',
+                     'La secadora 1 hace un ruido metálico desde las 9', '¿Cuál es el cumplimiento del preventivo?'] + (['Quiero registrar un equipo nuevo', 'Tabla de gastos por activo'] if current_user.es_propietario else ['Tabla de fallas']) %}
+        <button type="button" class="chip text-start" data-preguntar="{{ s }}">{{ s }}</button>{% endfor %}
+      </div></div>
+    {% if propuestas %}
+    <div class="card"><div class="card-header"><h2>Propuestas pendientes</h2><span class="badge b-primary">{{ propuestas|length }}</span></div>
+      <div class="card-body d-flex flex-column gap-2">{% for p in propuestas[:4] %}{% include 'asistente/_propuesta.html' %}{% endfor %}</div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const chat = document.getElementById('chat');
+  const form = document.getElementById('chat-form');
+  const input = document.getElementById('mensaje');
+  let ocupado = false;
+
+  // Markdown mínimo y seguro: se escapa todo y solo se aplican negritas y listas
+  function md(t) {
+    const lineas = App.esc(t).split('\n');
+    let html = '', lista = false;
+    for (const l of lineas) {
+      const x = l.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      if (/^\s*[-•]\s+/.test(x)) { if (!lista) { html += '<ul>'; lista = true; } html += '<li>' + x.replace(/^\s*[-•]\s+/, '') + '</li>'; }
+      else { if (lista) { html += '</ul>'; lista = false; } if (x.trim()) html += '<p>' + x + '</p>'; }
+    }
+    return html + (lista ? '</ul>' : '');
+  }
+  function burbuja(clase, html) {
+    const d = document.createElement('div'); d.className = 'msg ' + clase; d.innerHTML = html; chat.appendChild(d);
+    chat.scrollTop = chat.scrollHeight; return d;
+  }
+
+  async function enviar(texto) {
+    texto = texto.trim();
+    if (!texto || ocupado) return;
+    if (!navigator.onLine) { burbuja('bot', '<p>Sin conexión no puedo consultar. Puedes reportar fallas y lecturas desde los formularios: se guardan en el dispositivo.</p>'); return; }
+    ocupado = true;
+    burbuja('yo', App.esc(texto));
+    input.value = '';
+    const b = burbuja('bot', '<div class="cuerpo escribiendo"></div>');
+    const cuerpo = b.querySelector('.cuerpo');
+    let acumulado = '';
+    try {
+      const r = await fetch('{{ url_for("asistente.mensaje") }}', { method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': App.csrf() }, body: JSON.stringify({ mensaje: texto }) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const lector = r.body.getReader(); const dec = new TextDecoder(); let resto = '';
+      while (true) {
+        const { value, done } = await lector.read();
+        if (done) break;
+        resto += dec.decode(value, { stream: true });
+        const partes = resto.split('\n'); resto = partes.pop();
+        for (const linea of partes) {
+          if (!linea.trim()) continue;
+          const ev = JSON.parse(linea);
+          if (ev.t === 'texto') { acumulado += ev.v; cuerpo.innerHTML = md(acumulado); }
+          else if (ev.t === 'html') { const c = document.createElement('div'); c.className = 'bloques'; c.innerHTML = ev.v; b.appendChild(c); }
+          else if (ev.t === 'fuente') { const f = document.createElement('div'); f.className = 'fuente'; f.textContent = 'Fuente: ' + ev.v; b.appendChild(f); }
+          else if (ev.t === 'aviso') { const f = document.createElement('div'); f.className = 'fuente'; f.textContent = ev.v; b.appendChild(f); }
+          chat.scrollTop = chat.scrollHeight;
+        }
+      }
+    } catch (e) {
+      cuerpo.innerHTML = '<p>No pude responder en este momento. Puedes registrar fallas, lecturas y activos desde los formularios.</p>';
+    }
+    cuerpo.classList.remove('escribiendo');
+    ocupado = false;
+    input.focus();
+  }
+
+  form.addEventListener('submit', e => { e.preventDefault(); enviar(input.value); });
+  if (new URLSearchParams(location.search).get('q') === 'registrar') enviar('Quiero registrar un equipo nuevo');
+  document.addEventListener('click', e => {
+    const c = e.target.closest('[data-preguntar]');
+    if (c) enviar(c.dataset.preguntar);
+  });
+  // Aprobar o rechazar sin salir del chat
+  document.addEventListener('submit', async e => {
+    const f = e.target.closest('form[data-decidir]');
+    if (!f) return;
+    e.preventDefault();
+    const r = await fetch(f.action, { method: 'POST', body: new FormData(f), credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } });
+    const cont = f.closest('.propuesta');
+    if (cont) cont.outerHTML = await r.text();
+  });
+
+  // Dictado por voz (Web Speech API, disponible en Chrome y Edge)
+  const mic = document.getElementById('mic');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { mic.title = 'El dictado por voz no está disponible en este navegador'; mic.disabled = true; }
+  else {
+    const rec = new SR(); rec.lang = 'es-PE'; rec.interimResults = true; let activo = false;
+    rec.onresult = ev => { input.value = Array.from(ev.results).map(r => r[0].transcript).join(' '); };
+    rec.onend = () => { activo = false; mic.classList.remove('on'); };
+    rec.onerror = () => { activo = false; mic.classList.remove('on'); };
+    mic.addEventListener('click', () => { if (activo) { rec.stop(); return; } activo = true; mic.classList.add('on'); rec.start(); });
+  }
+})();
+</script>
+{% endblock %}
