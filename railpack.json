@@ -1,0 +1,5 @@
+{
+  "deploy": {
+    "startCommand": "gunicorn -w 2 -t 120 wsgi:app"
+  }
+}
