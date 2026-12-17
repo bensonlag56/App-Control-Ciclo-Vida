@@ -1,0 +1,18 @@
+﻿Módulo,Casos,Aprobados,Fallidos,Errores,% aprobado,Duración (s)
+Reglas de negocio,15,13,2,0,86.67,0.0
+Autenticación,11,11,0,0,100.0,0.59
+Usuarios y configuración,11,11,0,0,100.0,0.79
+Activos,14,13,1,0,92.86,0.25
+Importación y códigos QR,10,8,2,0,80.0,0.26
+Fallas,10,10,0,0,100.0,0.06
+Lecturas de uso,8,7,1,0,87.5,0.05
+Conteo físico,10,8,2,0,80.0,0.19
+Mantenimiento,14,13,1,0,92.86,0.19
+"Técnicos, repuestos y vencimientos",8,8,0,0,100.0,0.52
+Alertas,8,8,0,0,100.0,0.04
+Costos,5,5,0,0,100.0,0.13
+Indicadores y reportes,10,10,0,0,100.0,0.25
+Asistente de IA,16,13,3,0,81.25,0.06
+"Privacidad, formatos y archivos",8,8,0,0,100.0,0.15
+API y sincronización,6,6,0,0,100.0,0.24
+TOTAL,164,152,12,0,92.68,3.76
